@@ -233,7 +233,7 @@ class VX_Cron
                     'dinner_recordatorio',
                     [
                         'nombre'      => $user->get_nombre(),
-                        'dinner'      => $dinner_data,
+                        'dinner'      => array_merge( $dinner_data, $dinner->get_lugar_usuario( (int) $uid ) ),
                         'mesa_nombre' => $mesa_nombre,
                     ]
                 );

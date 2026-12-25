@@ -5303,8 +5303,9 @@ add_shortcode( 'vx_mis_eventos', function (): string {
         $pd_fecha    = $proximo_dinner->get_fecha();
         $pd_ciudad   = $proximo_dinner->get_ciudad();
         $pd_pais     = $proximo_dinner->get_pais();
-        $pd_rest     = $proximo_dinner->get_restaurante();
-        $pd_dir      = $proximo_dinner->get_direccion();
+        $pd_lugar    = $proximo_dinner->get_lugar_usuario( $user_id );
+        $pd_rest     = $pd_lugar['restaurante'];
+        $pd_dir      = $pd_lugar['direccion'];
         $pd_asig     = $proximo_dinner->get_asignados();
         $pd_mesa     = $proximo_dinner->get_user_mesa( $user_id );
         $pd_estado   = $proximo_dinner->get_estado();
@@ -5476,6 +5477,7 @@ add_shortcode( 'vx_mis_eventos', function (): string {
             $fecha_ts   = $dinner->get_fecha();
             $asignados  = $dinner->get_asignados();
             $user_mesa  = $dinner->get_user_mesa( $user_id );
+            $mi_lugar   = $dinner->get_lugar_usuario( $user_id )['restaurante'];
 
             // Compañeros de mesa (excluye al propio usuario)
             $companeros_ids = [];
@@ -5501,8 +5503,8 @@ add_shortcode( 'vx_mis_eventos', function (): string {
                         <div style="font-size:12px;color:var(--color-text-primary);text-align:right;line-height:1.6">
                             <div><i class="ti ti-calendar me-1"></i><?php echo esc_html( date_i18n( 'j \d\e F Y', $fecha_ts ) ); ?></div>
                             <div><i class="ti ti-map-pin me-1"></i><?php echo esc_html( $dinner->get_ciudad() . ', ' . $dinner->get_pais() ); ?></div>
-                            <?php if ( $dinner->get_restaurante() ) : ?>
-                            <div><i class="ti ti-building me-1"></i><?php echo esc_html( $dinner->get_restaurante() ); ?></div>
+                            <?php if ( $mi_lugar ) : ?>
+                            <div><i class="ti ti-building me-1"></i><?php echo esc_html( $mi_lugar ); ?></div>
                             <?php endif; ?>
                         </div>
                     </div>
