@@ -668,7 +668,7 @@ class VX_Email_Templates
             : '';
 
         $content = self::h1( "¡$nombre, tu Vitrinexo 4Dinner es $fecha_str!" )
-            . self::p( 'Solo quedan <strong>24 horas</strong>. Aquí un recordatorio de los detalles:' )
+            . self::p( 'Es <strong>mañana a las 20:00</strong>. Aquí un recordatorio de los detalles:' )
             . '<div style="background:#14161F;border-radius:12px;padding:20px;margin:20px 0;color:#fff;">'
             . '<p style="margin:0 0 4px;font-size:12px;color:#5C5F6B;text-transform:uppercase;letter-spacing:.5px;">Tu cena</p>'
             . '<p style="margin:0 0 14px;font-size:20px;font-weight:700;">Vitrinexo 4Dinner ' . esc_html( $dinner['ciudad'] ?? '' ) . '</p>'
@@ -809,15 +809,16 @@ class VX_Email_Templates
 
         $fecha_str = ! empty( $dinner['fecha'] ) ? date_i18n( 'l j \d\e F \d\e Y', $dinner['fecha'] ) : '';
 
-        $content = self::h1( "¡Tu mesa para el Vitrinexo 4Dinner está confirmada, $nombre!" )
+        $content = self::h1( $comensales ? "¡Tu mesa para el Vitrinexo 4Dinner está confirmada, $nombre!" : "¡Tu puesto en el Vitrinexo 4Dinner está confirmado, $nombre!" )
             . '<div style="background:#14161F;border-radius:12px;padding:20px;margin:20px 0;color:#fff;">'
-            . '<p style="margin:0 0 4px;font-size:12px;color:#5C5F6B;text-transform:uppercase;letter-spacing:.5px;">Tu mesa</p>'
+            . '<p style="margin:0 0 4px;font-size:12px;color:#5C5F6B;text-transform:uppercase;letter-spacing:.5px;">Tu cena</p>'
             . '<p style="margin:0 0 16px;font-size:20px;font-weight:700;">Vitrinexo 4Dinner ' . esc_html( $dinner['ciudad'] ?? '' ) . '</p>'
             . '<p style="margin:0 0 6px;font-size:14px;color:#E6E2DB;">Fecha: ' . $fecha_str . ' · 20:00</p>'
             . '<p style="margin:0;font-size:14px;color:#E6E2DB;">Lugar: ' . self::lugar( $dinner ) . '</p>'
             . '</div>'
-            . '<p style="font-size:14px;font-weight:600;color:#14161F;margin:20px 0 8px;">Tus comensales:</p>'
-            . $comensales_html
+            . ( $comensales
+                ? '<p style="font-size:14px;font-weight:600;color:#14161F;margin:20px 0 8px;">Tu mesa:</p>' . $comensales_html
+                : self::p( 'En tu mesa serán cuatro personas como máximo. Te contaremos con quiénes te sientas cuando el equipo termine de armarlas.' ) )
             . '<div style="text-align:center;margin:28px 0;">'
             . self::btn( home_url( '/mis-eventos/' ), 'Ver mis detalles en Mis cenas' )
             . '</div>'

@@ -78,7 +78,7 @@ class VX_Admin_Dinner
             case 'vx_deadline':
                 $dl = (int) get_post_meta( $post_id, VX_Dinner_Meta::DEADLINE, true );
                 if ( $dl ) {
-                    $color = $dl < time() ? '#AD4319' : '#7DBF9E';
+                    $color = $dl < VX_Dinner::ahora() ? '#AD4319' : '#7DBF9E';
                     echo '<span style="color:' . $color . ';font-size:12px">' . date_i18n( 'd/m/Y H:i', $dl ) . '</span>';
                 } else {
                     echo '<span style="color:#5C5F6B;font-size:12px">Sin límite</span>';
@@ -86,9 +86,8 @@ class VX_Admin_Dinner
                 break;
 
             case 'vx_cupos':
-                $asignados = (array) get_post_meta( $post_id, VX_Dinner_Meta::ASIGNADOS, true );
-                $n = count( $asignados );
-                echo $n . ' asistente' . ( $n !== 1 ? 's' : '' ) . ( $n >= 4 ? ' (mesa completa)' : '' );
+                $cena = VX_Dinner::get( $post_id );
+                echo esc_html( VX_Dinner::resumen_mesas( $cena ? count( $cena->get_asignados() ) : 0 ) );
                 break;
 
             case 'vx_estado':
@@ -294,6 +293,11 @@ class VX_Admin_Dinner
         if ( ! empty( $_GET['vx_mesas_guardadas'] ) ) {
             echo '<div class="notice notice-success inline" style="margin:0 0 12px"><p>Mesas guardadas correctamente.</p></div>';
         }
+        if ( ! empty( $_GET['vx_mesas_fuera'] ) ) {
+            $fuera = absint( $_GET['vx_mesas_fuera'] );
+            echo '<div class="notice notice-warning inline" style="margin:0 0 12px"><p>Cada mesa lleva ' . (int) VX_Dinner::PERSONAS_POR_MESA . ' personas como máximo. '
+                . $fuera . ( 1 !== $fuera ? ' personas quedaron' : ' persona quedó' ) . ' sin mesa.</p></div>';
+        }
         if ( isset( $_GET['vx_mesas_notificadas'] ) ) {
             $n = (int) $_GET['vx_mesas_notificadas'];
             if ( $n > 0 ) {
@@ -327,7 +331,7 @@ class VX_Admin_Dinner
         </style>
 
         <p style="color:#5C5F6B;font-size:13px;margin:0 0 10px">
-            Arrastra personas desde el pool hacia cualquier mesa y elige el restaurante de cada una. Usa <strong>+ Agregar mesa</strong> para crear tantas mesas como necesites.
+            Arrastra personas desde el pool hacia cualquier mesa y elige el restaurante de cada una. Cada mesa lleva <?php echo (int) VX_Dinner::PERSONAS_POR_MESA; ?> personas como máximo: usa <strong>+ Agregar mesa</strong> para sumar otra.
             <a href="<?php echo esc_url( admin_url( 'edit.php?post_type=vx_restaurante' ) ); ?>">Ver los restaurantes</a>
         </p>
 
@@ -363,7 +367,7 @@ class VX_Admin_Dinner
             <div class="vx-mesa-block" style="margin-bottom:8px">
               <div class="vx-mesa-head">
                 <input type="text" class="vx-mesa-name" value="<?php echo esc_attr( $mesa['nombre'] ?? 'Mesa ' . ( $idx + 1 ) ); ?>">
-                <span class="vx-seat-count"><?php echo $n; ?> persona<?php echo $n !== 1 ? 's' : ''; ?></span>
+                <span class="vx-seat-count"><?php echo $n; ?> de <?php echo (int) VX_Dinner::PERSONAS_POR_MESA; ?></span>
                 <button type="button" onclick="vxBorrarMesa(this)"
                         style="margin-left:auto;border:none;background:none;cursor:pointer;color:#AD4319;font-size:12px;padding:2px 6px;line-height:1">
                   Eliminar
@@ -409,6 +413,7 @@ class VX_Admin_Dinner
         (function () {
           var mesaSeq      = <?php echo count( $mesas ) ?: 0; ?>;
           var vxAction     = <?php echo wp_json_encode( admin_url( 'admin.php' ) ); ?>;
+          var vxPorMesa    = <?php echo (int) VX_Dinner::PERSONAS_POR_MESA; ?>;
           var vxDinnerId   = <?php echo $post->ID; ?>;
           var vxLugarEvento = <?php echo wp_json_encode( '' !== $dinner->get_restaurante() ); ?>;
           var vxNonce      = <?php echo wp_json_encode( wp_create_nonce( 'vx_dinner_save_mesas_' . $post->ID ) ); ?>;
@@ -448,6 +453,10 @@ class VX_Admin_Dinner
             if (!uid) return;
             var chip = document.querySelector('.vx-chip[data-uid="' + uid + '"]');
             if (!chip || zone === chip.parentNode) return; // no-op si ya está ahí
+            if (zone.id !== 'vx-pool' && zone.querySelectorAll('.vx-chip').length >= vxPorMesa) {
+              alert('Esta mesa ya tiene ' + vxPorMesa + ' personas, que es el máximo. Agrega otra mesa.');
+              return;
+            }
 
             // Quitar hint vacío si existe
             var hint = zone.querySelector('.vx-empty-hint');
@@ -475,7 +484,7 @@ class VX_Admin_Dinner
             block.innerHTML =
               '<div class="vx-mesa-head">' +
                 '<input type="text" class="vx-mesa-name" value="Mesa ' + mesaSeq + '">' +
-                '<span class="vx-seat-count">0 personas</span>' +
+                '<span class="vx-seat-count">0 de ' + vxPorMesa + '</span>' +
                 '<button type="button" onclick="vxBorrarMesa(this)" style="margin-left:auto;border:none;background:none;cursor:pointer;color:#AD4319;font-size:12px;padding:2px 6px;line-height:1">Eliminar</button>' +
               '</div>' +
               document.getElementById('vx-mesa-lugar-tpl').innerHTML +
@@ -577,7 +586,7 @@ class VX_Admin_Dinner
             document.querySelectorAll('#vx-mesas-list .vx-mesa-block').forEach(function (block) {
               var n   = block.querySelectorAll('.vx-chip').length;
               var lbl = block.querySelector('.vx-seat-count');
-              if (lbl) lbl.textContent = n + ' persona' + (n !== 1 ? 's' : '');
+              if (lbl) lbl.textContent = n + ' de ' + vxPorMesa;
               var zone = block.querySelector('.vx-drop-zone');
               var hint = zone ? zone.querySelector('.vx-empty-hint') : null;
               if (n === 0 && zone && !hint) {
@@ -629,9 +638,8 @@ class VX_Admin_Dinner
 
         // ── Asignados ──
         $n_asig = count( $asignados );
-        $status_label = $n_asig >= 4
-            ? '' . $n_asig . ' asistente' . ( $n_asig !== 1 ? 's' : '' ) . ' · CENA CONFIRMADA'
-            : '' . $n_asig . ' asistente' . ( $n_asig !== 1 ? 's' : '' ) . ' (mín. 4 para confirmar)';
+        $status_label = VX_Dinner::resumen_mesas( $n_asig )
+            . ( $n_asig >= VX_Dinner::PERSONAS_POR_MESA ? ' · CENA CONFIRMADA' : ' (mín. ' . VX_Dinner::PERSONAS_POR_MESA . ' para confirmar)' );
 
         $csv_url = wp_nonce_url(
             admin_url( 'admin.php?action=vx_dinner_export_csv&dinner_id=' . $post->ID ),
@@ -1048,22 +1056,24 @@ class VX_Admin_Dinner
         $mesas_json = wp_unslash( $_POST['mesas_json'] ?? '' );
         check_admin_referer( 'vx_dinner_save_mesas_' . $dinner_id, '_vx_mesas_nonce' );
 
+        $fuera = 0;
         $mesas = json_decode( $mesas_json, true );
         if ( is_array( $mesas ) ) {
-            // Sanitizar
-            $clean = [];
+            // Sanitizar. Solo se sienta quien está confirmado en esta cena.
+            $dinner = VX_Dinner::get( $dinner_id );
+            $van    = $dinner ? $dinner->get_asignados() : [];
+            $clean  = [];
             foreach ( $mesas as $mesa ) {
                 $clean[] = [
                     'nombre'         => sanitize_text_field( $mesa['nombre'] ?? 'Mesa' ),
                     'restaurante_id' => absint( $mesa['restaurante_id'] ?? 0 ),
-                    'asignados'      => array_map( 'absint', (array) ( $mesa['asignados'] ?? [] ) ),
+                    'asignados'      => array_values( array_intersect( array_map( 'absint', (array) ( $mesa['asignados'] ?? [] ) ), $van ) ),
                 ];
             }
-            $dinner = VX_Dinner::get( $dinner_id );
-            if ( $dinner ) $dinner->set_mesas( $clean );
+            if ( $dinner ) $fuera = count( $dinner->set_mesas( $clean ) );
         }
 
-        wp_safe_redirect( admin_url( 'post.php?post=' . $dinner_id . '&action=edit&vx_mesas_guardadas=1' ) );
+        wp_safe_redirect( admin_url( 'post.php?post=' . $dinner_id . '&action=edit&vx_mesas_guardadas=1' . ( $fuera ? '&vx_mesas_fuera=' . $fuera : '' ) ) );
         exit;
     }
 

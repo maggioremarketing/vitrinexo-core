@@ -28,7 +28,7 @@ function get_option( $k ) { global $OPCIONES; return $OPCIONES[ $k ] ?? false; }
 function add_option( $k, $v ) { global $OPCIONES; if ( isset( $OPCIONES[ $k ] ) ) return false; $OPCIONES[ $k ] = $v; return true; }
 function update_option( $k, $v ) { global $OPCIONES; $OPCIONES[ $k ] = $v; }
 function post_type_exists() { return true; }
-function current_time() { return '2026-12-25 14:00:00'; }
+function current_time( $t ) { return 'timestamp' === $t ? strtotime( '2026-12-25 14:00:00' ) : '2026-12-25 14:00:00'; }
 function is_wp_error() { return false; }
 function add_action( $g, $f ) { global $GANCHOS; $GANCHOS[] = $f; }
 function wp_insert_post( $d ) {

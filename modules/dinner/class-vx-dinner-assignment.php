@@ -7,8 +7,8 @@ if ( ! defined( 'ABSPATH' ) ) exit;
 class VX_Dinner_Assignment
 {
     /**
-     * Asigna un usuario a la mesa de un 4Dinner.
-     * Si completa los 4 cupos, envía las confirmaciones automáticamente.
+     * Confirma a un usuario en un 4Dinner. En qué mesa se sienta lo decide el
+     * equipo después, en Gestión de mesas.
      *
      * @param int $dinner_id
      * @param int $user_id
@@ -20,8 +20,6 @@ class VX_Dinner_Assignment
         if ( ! $dinner ) {
             return new WP_Error( 'dinner_no_encontrado', 'Evento no encontrado.', [ 'status' => 404 ] );
         }
-
-        // has_space() siempre es true ahora — 4 es mínimo, no máximo
 
         if ( $dinner->is_user_assigned( $user_id ) ) {
             return new WP_Error( 'ya_asignado', 'El usuario ya está asignado a esta mesa.', [ 'status' => 409 ] );
@@ -47,15 +45,15 @@ class VX_Dinner_Assignment
                 '¡Estás confirmado en el Vitrinexo 4Dinner de ' . $dinner->get_ciudad() . '!',
                 'dinner_confirmacion',
                 array_merge(
-                    VX_Dinner_Assignment::build_confirmation_data( $dinner_id ),
+                    VX_Dinner_Assignment::build_confirmation_data( $dinner_id, $user_id ),
                     [ 'usuario_nombre' => $user->get_nombre() ]
                 )
             );
         }
 
-        // Al llegar a 4 asistentes → la cena queda CONFIRMADA (se realizará).
-        // Más personas pueden seguir uniéndose después del mínimo de 4.
-        if ( 4 === count( $asignados ) ) {
+        // Con la primera mesa completa, la cena queda CONFIRMADA (se realizará).
+        // Las personas que se sumen después abren otra mesa.
+        if ( VX_Dinner::PERSONAS_POR_MESA === count( $asignados ) ) {
             $dinner->set_estado( 'confirmado' );
         }
 
@@ -75,15 +73,16 @@ class VX_Dinner_Assignment
 
         $asignados = array_diff( $dinner->get_asignados(), [ $user_id ] );
         update_post_meta( $dinner_id, VX_Dinner_Meta::ASIGNADOS, array_values( $asignados ) );
+        $dinner->quitar_de_mesas( $user_id );
 
-        $dinner->set_estado( count( $asignados ) >= 4 ? 'confirmado' : 'abierto' );
+        $dinner->set_estado( count( $asignados ) >= VX_Dinner::PERSONAS_POR_MESA ? 'confirmado' : 'abierto' );
 
         $user_dinners = array_diff( (array) get_user_meta( $user_id, VX_User_Meta::DINNERS_ASIGNADO, true ), [ $dinner_id ] );
         update_user_meta( $user_id, VX_User_Meta::DINNERS_ASIGNADO, array_values( $user_dinners ) );
     }
 
     /**
-     * Envía emails de confirmación a los 4 comensales de la mesa.
+     * Envía emails de confirmación a todos los asistentes de la cena.
      *
      * @param int $dinner_id
      * @return int  Número de emails enviados.
@@ -96,14 +95,14 @@ class VX_Dinner_Assignment
         $asignados = $dinner->get_asignados();
         if ( empty( $asignados ) ) return 0;
 
-        $confirmation_data = self::build_confirmation_data( $dinner_id );
-        $recipients        = [];
+        $recipients = [];
 
         foreach ( $asignados as $uid ) {
             $user = VX_User::get( $uid );
             if ( ! $user ) continue;
 
-            $recipients[] = [
+            $confirmation_data = self::build_confirmation_data( $dinner_id, (int) $uid );
+            $recipients[]      = [
                 'to'      => $user->get_email(),
                 'subject' => '¡Tu mesa para el Vitrinexo 4Dinner en ' . $dinner->get_ciudad() . ' está confirmada!',
                 'data'    => array_merge( $confirmation_data, [
@@ -119,17 +118,21 @@ class VX_Dinner_Assignment
     /**
      * Construye el array de datos para el email de confirmación.
      *
+     * Los comensales son los de la mesa de esa persona, no todos los que van
+     * esa noche. Mientras no tenga mesa, la lista va vacía y el correo lo dice.
+     *
      * @param int $dinner_id
+     * @param int $user_id
      * @return array
      */
-    public static function build_confirmation_data( int $dinner_id ): array
+    public static function build_confirmation_data( int $dinner_id, int $user_id ): array
     {
         $dinner = VX_Dinner::get( $dinner_id );
         if ( ! $dinner ) return [];
 
         $comensales = [];
-        foreach ( $dinner->get_asignados() as $uid ) {
-            $user = VX_User::get( $uid );
+        foreach ( (array) ( $dinner->get_user_mesa( $user_id )['asignados'] ?? [] ) as $uid ) {
+            $user = VX_User::get( (int) $uid );
             if ( ! $user ) continue;
 
             $empresa = $user->get_empresa_activa();

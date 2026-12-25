@@ -739,8 +739,7 @@ add_shortcode( 'vx_landing_4dinner', function (): string {
         <div class="row g-3">
           <?php foreach ( array_slice( $dinners, 0, 3 ) as $dinner ) :
             $fecha_ts  = $dinner->get_fecha();
-            $asignados = $dinner->get_asignados();
-            $cupos     = max( 0, 4 - count( $asignados ) );
+            $abierta   = $dinner->is_open_for_registration();
           ?>
           <div class="col-12 col-md-4">
             <div class="card-vx d-flex gap-3 align-items-start">
@@ -752,12 +751,12 @@ add_shortcode( 'vx_landing_4dinner', function (): string {
               <div>
                 <div class="card-title-sm" style="margin-bottom:3px"><?php echo esc_html( $dinner->get_ciudad() ); ?></div>
                 <div class="text-sm-muted">
-                  <i class="ti ti-users me-1"></i><?php echo esc_html( $cupos . ( $cupos === 1 ? ' cupo libre' : ' cupos libres' ) ); ?> · 20:00
+                  <i class="ti ti-users me-1"></i>Mesas de <?php echo (int) VX_Dinner::PERSONAS_POR_MESA; ?> · 20:00
                 </div>
-                <?php if ( $cupos > 0 ) : ?>
+                <?php if ( $abierta ) : ?>
                 <span class="badge-vx badge-primary mt-2">Disponible</span>
                 <?php else : ?>
-                <span class="badge-vx badge-neutral mt-2">Completo</span>
+                <span class="badge-vx badge-neutral mt-2">Inscripciones cerradas</span>
                 <?php endif; ?>
               </div>
             </div>

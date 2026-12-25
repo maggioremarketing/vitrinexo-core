@@ -72,7 +72,6 @@ function vx_rest_dinners_listar(): WP_REST_Response
     $result  = [];
 
     foreach ( $dinners as $dinner ) {
-        $asignados   = $dinner->get_asignados();
         $invite      = VX_Dinner_Invite::get_pending( $dinner->get_id(), $user_id );
 
         $result[] = [
@@ -81,7 +80,7 @@ function vx_rest_dinners_listar(): WP_REST_Response
             'pais'             => $dinner->get_pais(),
             'fecha'            => $dinner->get_fecha(),
             'restaurante'      => $dinner->get_restaurante(),
-            'cupos_disponibles'=> max( 0, 4 - count( $asignados ) ),
+            'inscripciones_abiertas' => $dinner->is_open_for_registration(),
             'estado'           => $dinner->get_estado(),
             'user_asignado'    => $dinner->is_user_assigned( $user_id ),
             'user_interesado'  => ! is_null( $invite ),

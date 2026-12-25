@@ -6,6 +6,9 @@ if ( ! defined( 'ABSPATH' ) ) exit;
  */
 class VX_Dinner
 {
+    /** Cada mesa lleva cuatro personas como máximo. Una cena suma mesas, no sillas. */
+    const PERSONAS_POR_MESA = 4;
+
     private WP_Post $post;
 
     private function __construct( WP_Post $post )
@@ -23,6 +26,40 @@ class VX_Dinner
     }
 
     /**
+     * La hora de ahora en la misma escala que las fechas de una cena.
+     *
+     * Una cena a las 20:00 se guarda como 20:00 sin zona: es la hora que el
+     * equipo escribió y la que se imprime. Compararla con time(), que va en
+     * UTC, la corría tres o cuatro horas en Chile: las inscripciones cerraban
+     * antes de lo que decía la pantalla.
+     */
+    public static function ahora(): int
+    {
+        return (int) current_time( 'timestamp' );
+    }
+
+    /** Cuántas mesas hacen falta para sentar a tantas personas. */
+    public static function mesas_para( int $personas ): int
+    {
+        return (int) ceil( max( 0, $personas ) / self::PERSONAS_POR_MESA );
+    }
+
+    /** «6 asistentes · 2 mesas, faltan 2 personas para completarlas». Para el equipo. */
+    public static function resumen_mesas( int $personas ): string
+    {
+        $texto = $personas . ' asistente' . ( 1 !== $personas ? 's' : '' );
+        if ( $personas < 1 ) return $texto;
+
+        $mesas  = self::mesas_para( $personas );
+        $faltan = $mesas * self::PERSONAS_POR_MESA - $personas;
+        $texto .= ' · ' . $mesas . ' mesa' . ( 1 !== $mesas ? 's' : '' );
+
+        if ( 0 === $faltan ) return $texto . ( 1 !== $mesas ? ' completas' : ' completa' );
+        return $texto . ', falta' . ( 1 !== $faltan ? 'n' : '' ) . ' ' . $faltan . ' persona' . ( 1 !== $faltan ? 's' : '' )
+            . ' para completarla' . ( 1 !== $mesas ? 's' : '' );
+    }
+
+    /**
      * Devuelve eventos futuros con estado 'abierto'.
      *
      * @return VX_Dinner[]
@@ -36,7 +73,7 @@ class VX_Dinner
             'meta_query'     => [
                 'relation' => 'AND',
                 [ 'key' => VX_Dinner_Meta::ESTADO, 'value' => [ 'abierto', 'confirmado' ], 'compare' => 'IN' ],
-                [ 'key' => VX_Dinner_Meta::FECHA,  'value' => time(), 'compare' => '>=', 'type' => 'NUMERIC' ],
+                [ 'key' => VX_Dinner_Meta::FECHA,  'value' => self::ahora(), 'compare' => '>=', 'type' => 'NUMERIC' ],
             ],
             'meta_key'       => VX_Dinner_Meta::FECHA,
             'orderby'        => 'meta_value_num',
@@ -126,8 +163,8 @@ class VX_Dinner
     }
 
     /**
-     * Siempre hay espacio — 4 es el MÍNIMO para confirmar la cena, no el máximo.
-     * El admin puede seguir añadiendo personas después de los primeros 4.
+     * La cena no tiene tope de personas: se abre otra mesa. El tope es de cada
+     * mesa, y lo hace cumplir set_mesas().
      */
     public function has_space(): bool
     {
@@ -135,11 +172,11 @@ class VX_Dinner
     }
 
     /**
-     * La cena está confirmada cuando hay al menos 4 asistentes.
+     * La cena está confirmada cuando se llena la primera mesa.
      */
     public function is_confirmed(): bool
     {
-        return count( $this->get_asignados() ) >= 4;
+        return count( $this->get_asignados() ) >= self::PERSONAS_POR_MESA;
     }
 
     public function is_user_interested( int $user_id ): bool
@@ -196,7 +233,7 @@ class VX_Dinner
     public function is_deadline_passed(): bool
     {
         $dl = $this->get_deadline();
-        return $dl > 0 && $dl < time();
+        return $dl > 0 && $dl < self::ahora();
     }
 
     /** True si las inscripciones están abiertas (estado abierto/confirmado y deadline no pasado). */
@@ -222,15 +259,58 @@ class VX_Dinner
     }
 
     /**
-     * Persiste la estructura de mesas.
+     * Aplica las dos reglas de las mesas: cuatro personas como máximo en cada
+     * una, y nadie sentado en dos. Quien no cabe queda sin mesa; no se borra de
+     * la cena ni se le busca otro puesto sin que el equipo lo decida.
+     *
+     * @return array{mesas: array[], fuera: int[]}
+     */
+    public static function acomodar_mesas( array $mesas ): array
+    {
+        $sentados = [];
+        $fuera    = [];
+
+        foreach ( $mesas as $i => $mesa ) {
+            $en_esta = [];
+            foreach ( array_map( 'intval', (array) ( $mesa['asignados'] ?? [] ) ) as $uid ) {
+                if ( $uid < 1 || isset( $sentados[ $uid ] ) ) continue;
+                if ( count( $en_esta ) >= self::PERSONAS_POR_MESA ) {
+                    $fuera[ $uid ] = $uid;
+                    continue;
+                }
+                $sentados[ $uid ] = true;
+                $en_esta[]        = $uid;
+            }
+            $mesas[ $i ]['asignados'] = $en_esta;
+        }
+
+        return [ 'mesas' => array_values( $mesas ), 'fuera' => array_values( array_diff( $fuera, array_keys( $sentados ) ) ) ];
+    }
+
+    /**
+     * Persiste la estructura de mesas. Devuelve a quienes no cupieron.
      *
      * El wp_slash no es adorno: update_post_meta le quita una capa de barras a
      * lo que recibe, y el JSON escribe «Jardín» como «Jard\u00edn». Sin él, la
      * mesa volvía de la base de datos llamándose «Jardu00edn».
      */
-    public function set_mesas( array $mesas ): void
+    public function set_mesas( array $mesas ): array
     {
-        update_post_meta( $this->post->ID, VX_Dinner_Meta::MESAS, wp_slash( wp_json_encode( $mesas ) ) );
+        $orden = self::acomodar_mesas( $mesas );
+        update_post_meta( $this->post->ID, VX_Dinner_Meta::MESAS, wp_slash( wp_json_encode( $orden['mesas'] ) ) );
+        return $orden['fuera'];
+    }
+
+    /** Libera el puesto de alguien que ya no va, para que la mesa lo recupere. */
+    public function quitar_de_mesas( int $user_id ): void
+    {
+        $mesas = $this->get_mesas();
+        if ( ! $mesas ) return;
+
+        foreach ( $mesas as $i => $mesa ) {
+            $mesas[ $i ]['asignados'] = array_values( array_diff( array_map( 'intval', (array) ( $mesa['asignados'] ?? [] ) ), [ $user_id ] ) );
+        }
+        $this->set_mesas( $mesas );
     }
 
     /**

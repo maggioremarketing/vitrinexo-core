@@ -112,6 +112,12 @@ if ( count( $plantillas ) < 20 ) {
     $fallos[] = 'solo se encontraron ' . count( $plantillas ) . ' plantillas: la reflexion no esta viendo la clase';
 }
 
+// Quien confirma antes de que se armen las mesas recibe otro texto.
+$fallos = array_merge( $fallos, vx_voz_revisar(
+    'dinner_confirmacion sin mesa',
+    VX_Email_Templates::render( 'dinner_confirmacion', [ 'comensales' => [] ] + $DATOS )
+) );
+
 foreach ( $plantillas as $nombre ) {
     $html = VX_Email_Templates::render( $nombre, $DATOS );
 
