@@ -4834,17 +4834,16 @@ add_shortcode( 'vx_4dinner', function (): string {
                     $interesados        = $dinner->get_interesados();
                     $user_asig          = in_array( $user_id, $asignados, true );
                     $user_inter         = in_array( $user_id, $interesados, true );
-                    $cupos_disp         = max( 0, 4 - count( $asignados ) );
-                    $completo           = $cupos_disp === 0 && ! $user_asig;
                     $fecha_ts           = $dinner->get_fecha();
                     $deadline_ts        = $dinner->get_deadline();
                     $deadline_passed    = $dinner->is_deadline_passed();
                     $inscripciones_open = $dinner->is_open_for_registration();
+                    $cerrada            = ! $inscripciones_open && ! $user_asig;
                 ?>
-                <div class="card-vx d-flex gap-4 align-items-start flex-wrap" <?php echo $completo ? 'style="opacity:.7"' : ''; ?>>
+                <div class="card-vx d-flex gap-4 align-items-start flex-wrap" <?php echo $cerrada ? 'style="opacity:.7"' : ''; ?>>
                     <div class="text-center event-date-col">
                         <div class="subsection-label" style="margin-bottom:2px"><?php echo esc_html( strtoupper( date_i18n( 'M', $fecha_ts ) ) ); ?></div>
-                        <div class="stat-num-vx <?php echo $completo ? '' : 'stat-num-vx--success'; ?> event-date-day" <?php echo $completo ? 'style="color:var(--linea)"' : ''; ?>><?php echo esc_html( date_i18n( 'j', $fecha_ts ) ); ?></div>
+                        <div class="stat-num-vx <?php echo $cerrada ? '' : 'stat-num-vx--success'; ?> event-date-day" <?php echo $cerrada ? 'style="color:var(--linea)"' : ''; ?>><?php echo esc_html( date_i18n( 'j', $fecha_ts ) ); ?></div>
                         <div class="text-xs-muted"><?php echo esc_html( strtoupper( date_i18n( 'D', $fecha_ts ) ) ); ?></div>
                     </div>
                     <div class="event-card-body">
@@ -4852,17 +4851,15 @@ add_shortcode( 'vx_4dinner', function (): string {
                             <h3 class="fw-semibold" style="font-size:15px;margin:0">Vitrinexo 4Dinner <?php echo esc_html( $dinner->get_ciudad() ); ?></h3>
                             <?php if ( $user_asig ) : ?>
                                 <span class="badge-vx badge-success">Confirmado</span>
-                            <?php elseif ( $completo ) : ?>
-                                <span class="badge-vx badge-neutral">Completo</span>
-                            <?php elseif ( $deadline_passed && ! $user_asig ) : ?>
+                            <?php elseif ( ! $inscripciones_open ) : ?>
                                 <span class="badge-vx badge-neutral">Inscripciones cerradas</span>
                             <?php else : ?>
-                                <span class="badge-vx badge-primary">Cupos disponibles</span>
+                                <span class="badge-vx badge-primary">Inscripciones abiertas</span>
                             <?php endif; ?>
                         </div>
                         <div class="d-flex flex-wrap gap-3 mb-2 text-sm-muted">
-                            <span><i class="ti ti-map-pin me-1 <?php echo ( $completo || $deadline_passed ) ? '' : 'ic-success'; ?>"></i><?php echo esc_html( $dinner->get_ciudad() . ', ' . $dinner->get_pais() ); ?></span>
-                            <span><i class="ti ti-clock me-1 <?php echo ( $completo || $deadline_passed ) ? '' : 'ic-success'; ?>"></i>20:00 hora local</span>
+                            <span><i class="ti ti-map-pin me-1 <?php echo $cerrada ? '' : 'ic-success'; ?>"></i><?php echo esc_html( $dinner->get_ciudad() . ', ' . $dinner->get_pais() ); ?></span>
+                            <span><i class="ti ti-clock me-1 <?php echo $cerrada ? '' : 'ic-success'; ?>"></i>20:00 hora local</span>
                             <?php if ( $deadline_ts && ! $user_asig ) : ?>
                             <span style="color:<?php echo $deadline_passed ? 'var(--terracota-presion)' : 'var(--mantequilla-presion)'; ?>">
                                 <i class="ti ti-calendar-x me-1"></i>
@@ -4873,8 +4870,8 @@ add_shortcode( 'vx_4dinner', function (): string {
                                 <?php endif; ?>
                             </span>
                             <?php endif; ?>
-                            <span><i class="ti ti-users me-1 <?php echo $completo ? '' : 'ic-success'; ?>"></i>
-                                <?php echo $completo ? '4/4 · Completo' : esc_html( $cupos_disp . ( $cupos_disp === 1 ? ' cupo libre' : ' cupos libres' ) ); ?>
+                            <span><i class="ti ti-users me-1 <?php echo $cerrada ? '' : 'ic-success'; ?>"></i>
+                                Mesas de <?php echo (int) VX_Dinner::PERSONAS_POR_MESA; ?> personas
                             </span>
                         </div>
                         <?php if ( $dinner->get_restaurante() ) : ?>
@@ -4903,7 +4900,7 @@ add_shortcode( 'vx_4dinner', function (): string {
                             </div>
                             <span class="text-sm-muted">
                                 <?php echo count( $asignados ); ?> confirmado<?php echo count( $asignados ) !== 1 ? 's' : ''; ?>
-                                <?php if ( count( $asignados ) >= 4 ) : ?>
+                                <?php if ( $dinner->is_confirmed() ) : ?>
                                 <span class="badge-vx badge-success" style="font-size:10px;margin-left:4px">Cena confirmada</span>
                                 <?php endif; ?>
                             </span>
@@ -4916,11 +4913,6 @@ add_shortcode( 'vx_4dinner', function (): string {
                         <?php elseif ( ! $inscripciones_open ) : ?>
                             <button class="btn-vx btn-ghost-vx btn-vx-sm" disabled style="opacity:.5;cursor:not-allowed">
                                 <i class="ti ti-lock me-1"></i> Inscripciones cerradas
-                            </button>
-                        <?php elseif ( $completo ) : ?>
-                            <button class="btn-vx btn-ghost-vx btn-vx-sm vx-dinner-interes-btn <?php echo $user_inter ? 'vx-dinner-interes-btn--active' : ''; ?>"
-                                    data-dinner-id="<?php echo esc_attr( $dinner->get_id() ); ?>" data-activo="<?php echo $user_inter ? '1' : '0'; ?>">
-                                <i class="ti ti-list"></i> <?php echo $user_inter ? 'En lista de espera' : 'Lista de espera'; ?>
                             </button>
                         <?php else : ?>
                             <button class="btn-vx btn-primary-vx btn-vx-sm vx-dinner-interes-btn <?php echo $user_inter ? 'vx-dinner-interes-btn--active' : ''; ?>"
@@ -4988,11 +4980,10 @@ add_shortcode( 'vx_4dinner', function (): string {
                             <select class="form-control-vx" id="dinner-select-id">
                                 <option value="">Selecciona un evento...</option>
                                 <?php foreach ( $dinners as $d ) :
-                                    $cupos = max( 0, 4 - count( $d->get_asignados() ) );
-                                    if ( $cupos === 0 ) continue;
+                                    if ( ! $d->is_open_for_registration() ) continue;
                                 ?>
                                 <option value="<?php echo $d->get_id(); ?>">
-                                    <?php echo esc_html( date_i18n( 'd M', $d->get_fecha() ) . ' · Vitrinexo 4Dinner ' . $d->get_ciudad() . ' (' . $cupos . ' cupo' . ( $cupos > 1 ? 's' : '' ) . ')' ); ?>
+                                    <?php echo esc_html( date_i18n( 'd M', $d->get_fecha() ) . ' · Vitrinexo 4Dinner ' . $d->get_ciudad() ); ?>
                                 </option>
                                 <?php endforeach; ?>
                             </select>
@@ -5233,7 +5224,7 @@ add_shortcode( 'vx_mis_eventos', function (): string {
         'meta_query'     => [
             'relation' => 'AND',
             [ 'key' => VX_Dinner_Meta::ESTADO, 'value' => [ 'abierto', 'confirmado' ], 'compare' => 'IN' ],
-            [ 'key' => VX_Dinner_Meta::FECHA,  'value' => time(), 'compare' => '>=', 'type' => 'NUMERIC' ],
+            [ 'key' => VX_Dinner_Meta::FECHA,  'value' => VX_Dinner::ahora(), 'compare' => '>=', 'type' => 'NUMERIC' ],
         ],
         'meta_key'   => VX_Dinner_Meta::FECHA,
         'orderby'    => 'meta_value_num',
@@ -5309,7 +5300,8 @@ add_shortcode( 'vx_mis_eventos', function (): string {
         $pd_asig     = $proximo_dinner->get_asignados();
         $pd_mesa     = $proximo_dinner->get_user_mesa( $user_id );
         $pd_estado   = $proximo_dinner->get_estado();
-        $pd_dias     = (int) floor( ( $pd_fecha - time() ) / DAY_IN_SECONDS );
+        // Días de calendario: a las 21:00 de la víspera la cena es mañana, no hoy
+        $pd_dias     = intdiv( $pd_fecha, DAY_IN_SECONDS ) - intdiv( VX_Dinner::ahora(), DAY_IN_SECONDS );
 
         // Compañeros de mesa del próximo evento
         $pd_companeros = [];
@@ -5443,7 +5435,7 @@ add_shortcode( 'vx_mis_eventos', function (): string {
                     <div class="col-12 col-md-6">
                         <h4 class="subsection-label mb-3">Comensales</h4>
                         <p style="font-size:.88rem;color:var(--color-text-secondary)">
-                            Serán <strong><?php echo count( $pd_asig ); ?> personas</strong> en la cena.
+                            En tu mesa serán <strong><?php echo (int) VX_Dinner::PERSONAS_POR_MESA; ?> personas</strong> como máximo.
                             Los datos de tus compañeros se mostrarán aquí cuando el equipo asigne las mesas.
                         </p>
                     </div>

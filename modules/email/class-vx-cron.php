@@ -167,18 +167,21 @@ class VX_Cron
     }
 
     /**
-     * Envía recordatorio 24h antes a los confirmados de un 4Dinner.
-     * Se ejecuta diariamente. Usa meta 'vx_dinner_reminder_sent' para no enviar dos veces.
+     * Envía el recordatorio el día antes a los confirmados de un 4Dinner.
+     *
+     * Busca las cenas de mañana, el día entero. Buscaba una ventana de una hora
+     * a 24 horas de distancia, y esta tarea corre una vez al día a la hora que
+     * le tocó al activar el plugin: si no calzaba con las 20:00, el recordatorio
+     * no salía nunca. Se ejecuta diariamente. Usa meta 'vx_dinner_reminder_sent' para no enviar dos veces.
      */
     public static function send_dinner_reminders(): void
     {
         if ( ! class_exists( 'VX_Dinner' ) ) return;
 
-        $now        = time();
-        $in_24h     = $now + DAY_IN_SECONDS;
-        $in_25h     = $now + DAY_IN_SECONDS + 3600; // margen de 1h
+        // Las fechas de las cenas no llevan zona, así que el día parte a medianoche UTC
+        $manana = ( intdiv( VX_Dinner::ahora(), DAY_IN_SECONDS ) + 1 ) * DAY_IN_SECONDS;
+        $fin    = $manana + DAY_IN_SECONDS - 1;
 
-        // Dinners que ocurren en las próximas 24-25h (ventana de 1h para el cron)
         $posts = get_posts( [
             'post_type'      => 'vx_dinner',
             'post_status'    => 'publish',
@@ -187,8 +190,8 @@ class VX_Cron
             'meta_query'     => [
                 'relation' => 'AND',
                 [ 'key' => VX_Dinner_Meta::ESTADO, 'value' => [ 'abierto', 'confirmado' ], 'compare' => 'IN' ],
-                [ 'key' => VX_Dinner_Meta::FECHA,  'value' => $in_24h, 'compare' => '>=', 'type' => 'NUMERIC' ],
-                [ 'key' => VX_Dinner_Meta::FECHA,  'value' => $in_25h, 'compare' => '<=', 'type' => 'NUMERIC' ],
+                [ 'key' => VX_Dinner_Meta::FECHA,  'value' => $manana, 'compare' => '>=', 'type' => 'NUMERIC' ],
+                [ 'key' => VX_Dinner_Meta::FECHA,  'value' => $fin, 'compare' => '<=', 'type' => 'NUMERIC' ],
             ],
         ] );
 
