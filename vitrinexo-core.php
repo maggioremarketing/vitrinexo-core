@@ -50,6 +50,7 @@ $vx_modules = [
     'cpts/cpt-empresa.php',
     'cpts/cpt-conexion.php',
     'cpts/cpt-dinner.php',
+    'cpts/cpt-restaurante.php',
     'cpts/cpt-notification.php',
     'cpts/cpt-publicacion.php',
 
@@ -58,6 +59,7 @@ $vx_modules = [
     'modules/membership/class-vx-membership.php',
     'modules/membership/class-vx-plans.php',
     'modules/connections/class-vx-connection.php',
+    'modules/dinner/class-vx-restaurante.php',
     'modules/dinner/class-vx-dinner.php',
     'modules/notifications/class-vx-notification.php',
 
@@ -116,6 +118,7 @@ $vx_modules = [
     'modules/admin/class-vx-admin-users.php',
     'modules/admin/class-vx-admin-connections.php',
     'modules/admin/class-vx-admin-dinner.php',
+    'modules/admin/class-vx-admin-restaurante.php',
     'modules/admin/class-vx-admin-membership.php',
 
     // Shortcodes
@@ -140,6 +143,7 @@ $vx_modules = [
     'migraciones/2026-11-07-faq-despues-del-programa.php',
     'migraciones/2026-11-07-paginas-sobrantes.php',
     'migraciones/2026-11-08-faq-gratis-para-siempre.php',
+    'migraciones/2026-12-25-restaurantes-parque-arauco.php',
 ];
 
 foreach ( $vx_modules as $file ) {
@@ -1343,6 +1347,9 @@ add_action( 'admin_init', function () {
     }
     if ( class_exists( 'VX_Admin_Dinner' ) ) {
         VX_Admin_Dinner::init();
+    }
+    if ( class_exists( 'VX_Admin_Restaurante' ) ) {
+        VX_Admin_Restaurante::init();
     }
     if ( class_exists( 'VX_Admin_Membership' ) ) {
         VX_Admin_Membership::init();

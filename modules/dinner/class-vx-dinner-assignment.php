@@ -106,7 +106,10 @@ class VX_Dinner_Assignment
             $recipients[] = [
                 'to'      => $user->get_email(),
                 'subject' => '¡Tu mesa para el Vitrinexo 4Dinner en ' . $dinner->get_ciudad() . ' está confirmada!',
-                'data'    => array_merge( $confirmation_data, [ 'usuario_nombre' => $user->get_nombre() ] ),
+                'data'    => array_merge( $confirmation_data, [
+                    'usuario_nombre' => $user->get_nombre(),
+                    'dinner'         => array_merge( $confirmation_data['dinner'], $dinner->get_lugar_usuario( (int) $uid ) ),
+                ] ),
             ];
         }
 

@@ -211,7 +211,7 @@ class VX_Dinner
     /**
      * Devuelve la estructura de mesas.
      *
-     * @return array[]  Array de mesas: [['nombre'=>'Mesa 1','asignados'=>[uid,...]], ...]
+     * @return array[]  Array de mesas: [['nombre'=>'Mesa 1','restaurante_id'=>0,'asignados'=>[uid,...]], ...]
      */
     public function get_mesas(): array
     {
@@ -221,10 +221,33 @@ class VX_Dinner
         return is_array( $decoded ) ? $decoded : [];
     }
 
-    /** Persiste la estructura de mesas. */
+    /**
+     * Persiste la estructura de mesas.
+     *
+     * El wp_slash no es adorno: update_post_meta le quita una capa de barras a
+     * lo que recibe, y el JSON escribe «Jardín» como «Jard\u00edn». Sin él, la
+     * mesa volvía de la base de datos llamándose «Jardu00edn».
+     */
     public function set_mesas( array $mesas ): void
     {
-        update_post_meta( $this->post->ID, VX_Dinner_Meta::MESAS, wp_json_encode( $mesas ) );
+        update_post_meta( $this->post->ID, VX_Dinner_Meta::MESAS, wp_slash( wp_json_encode( $mesas ) ) );
+    }
+
+    /**
+     * Dónde come un usuario: el restaurante de su mesa y, si la mesa todavía no
+     * tiene uno, el del evento.
+     *
+     * @return array{restaurante: string, direccion: string}
+     */
+    public function get_lugar_usuario( int $user_id ): array
+    {
+        $mesa  = $this->get_user_mesa( $user_id );
+        $lugar = VX_Restaurante::get_lugar( (int) ( $mesa['restaurante_id'] ?? 0 ) );
+
+        return $lugar ?? [
+            'restaurante' => $this->get_restaurante(),
+            'direccion'   => $this->get_direccion(),
+        ];
     }
 
     /**

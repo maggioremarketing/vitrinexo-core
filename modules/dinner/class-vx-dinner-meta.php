@@ -19,5 +19,5 @@ class VX_Dinner_Meta
 
     // Nuevos campos
     const DEADLINE      = 'vx_dinner_deadline'; // Unix timestamp — cierre de inscripciones
-    const MESAS         = 'vx_dinner_mesas';    // JSON: [{"nombre":"Mesa 1","asignados":[uid,...]}]
+    const MESAS         = 'vx_dinner_mesas';    // JSON: [{"nombre":"Mesa 1","restaurante_id":0,"asignados":[uid,...]}]
 }

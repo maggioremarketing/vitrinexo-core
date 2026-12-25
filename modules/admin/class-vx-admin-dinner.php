@@ -176,13 +176,17 @@ class VX_Admin_Dinner
         echo '<p class="description">Ciudades principales del país. Si no está en la lista, elige "Otra ciudad...".</p>';
         echo '</td></tr>';
 
-        // Restaurante y Dirección — siguen siendo texto libre
+        // Restaurante y Dirección — siguen siendo texto libre. Valen para las
+        // mesas que no tengan su propio restaurante.
         foreach ( [
             [ 'Restaurante', VX_Dinner_Meta::RESTAURANTE, 'text' ],
             [ 'Dirección',   VX_Dinner_Meta::DIRECCION,   'text' ],
         ] as [ $label, $key, $type ] ) {
             $val = esc_attr( (string) get_post_meta( $post->ID, $key, true ) );
-            echo "<tr><th><label>$label</label></th><td><input type='$type' name='" . esc_attr( $key ) . "' value='$val' class='regular-text'></td></tr>";
+            $ayuda = VX_Dinner_Meta::RESTAURANTE === $key
+                ? '<p class="description">Déjalo vacío si cada mesa va a un restaurante distinto o si todavía no lo defines. El de cada mesa se elige en Gestión de mesas.</p>'
+                : '';
+            echo "<tr><th><label>$label</label></th><td><input type='$type' name='" . esc_attr( $key ) . "' value='$val' class='regular-text'>$ayuda</td></tr>";
         }
 
         // JS cascade admin
@@ -281,6 +285,12 @@ class VX_Admin_Dinner
         }
         $sin_mesa_uids = array_values( array_diff( $asignados, $en_mesa ) );
 
+        // Restaurantes que se pueden elegir, más los que ya están puestos
+        $restaurantes = VX_Restaurante::opciones(
+            $dinner->get_ciudad(),
+            array_filter( array_map( fn( $mesa ) => (int) ( $mesa['restaurante_id'] ?? 0 ), $mesas ) )
+        );
+
         if ( ! empty( $_GET['vx_mesas_guardadas'] ) ) {
             echo '<div class="notice notice-success inline" style="margin:0 0 12px"><p>Mesas guardadas correctamente.</p></div>';
         }
@@ -305,6 +315,8 @@ class VX_Admin_Dinner
         .vx-mesa-name  { border:none; background:transparent; font-weight:600; font-size:14px; flex:1; min-width:0; outline:none; }
         .vx-mesa-name:focus { background:#fff; border:1px solid #E6E2DB; border-radius:4px; padding:2px 6px; }
         .vx-seat-count { font-size:11px; color:#5C5F6B; white-space:nowrap; }
+        .vx-mesa-lugar { padding:8px 12px 0; display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:#5C5F6B; }
+        .vx-mesa-lugar select { flex:1; min-width:220px; max-width:100%; }
         .vx-chip { background:#fff; border:1px solid #E6E2DB; border-radius:99px; padding:4px 10px 4px 4px; font-size:12px; cursor:grab; display:inline-flex; align-items:center; gap:5px; user-select:none; }
         .vx-chip:active { cursor:grabbing; }
         .vx-chip.vx-in-mesa { background:#F4F1EC; border-color:#DDE8F6; }
@@ -315,7 +327,8 @@ class VX_Admin_Dinner
         </style>
 
         <p style="color:#5C5F6B;font-size:13px;margin:0 0 10px">
-            Arrastra personas desde el pool hacia cualquier mesa. Usa <strong>+ Agregar mesa</strong> para crear tantas mesas como necesites.
+            Arrastra personas desde el pool hacia cualquier mesa y elige el restaurante de cada una. Usa <strong>+ Agregar mesa</strong> para crear tantas mesas como necesites.
+            <a href="<?php echo esc_url( admin_url( 'edit.php?post_type=vx_restaurante' ) ); ?>">Ver los restaurantes</a>
         </p>
 
         <div id="vx-mesas-wrap">
@@ -356,6 +369,7 @@ class VX_Admin_Dinner
                   Eliminar
                 </button>
               </div>
+              <?php self::render_selector_restaurante( $restaurantes, (int) ( $mesa['restaurante_id'] ?? 0 ) ); ?>
               <div class="vx-drop-zone" ondragover="vxOver(event)" ondragleave="vxLeave(event)" ondrop="vxDrop(event)">
                 <?php foreach ( $m_uids as $uid ) :
                     $u = $users_data[ $uid ] ?? null;
@@ -375,6 +389,9 @@ class VX_Admin_Dinner
             <?php endforeach; ?>
           </div>
 
+          <!-- El selector que copia cada mesa nueva -->
+          <template id="vx-mesa-lugar-tpl"><?php self::render_selector_restaurante( $restaurantes ); ?></template>
+
           <!-- Acciones — sin form anidado (el meta box ya está dentro del form del post) -->
           <div style="display:flex;gap:8px;align-items:center;padding-top:4px;flex-wrap:wrap">
             <button type="button" class="button" onclick="vxAgregarMesa()">+ Agregar mesa</button>
@@ -393,6 +410,7 @@ class VX_Admin_Dinner
           var mesaSeq      = <?php echo count( $mesas ) ?: 0; ?>;
           var vxAction     = <?php echo wp_json_encode( admin_url( 'admin.php' ) ); ?>;
           var vxDinnerId   = <?php echo $post->ID; ?>;
+          var vxLugarEvento = <?php echo wp_json_encode( '' !== $dinner->get_restaurante() ); ?>;
           var vxNonce      = <?php echo wp_json_encode( wp_create_nonce( 'vx_dinner_save_mesas_' . $post->ID ) ); ?>;
           var vxNotifyNonce = <?php echo wp_json_encode( wp_create_nonce( 'vx_dinner_notify_mesas_' . $post->ID ) ); ?>;
 
@@ -460,6 +478,7 @@ class VX_Admin_Dinner
                 '<span class="vx-seat-count">0 personas</span>' +
                 '<button type="button" onclick="vxBorrarMesa(this)" style="margin-left:auto;border:none;background:none;cursor:pointer;color:#AD4319;font-size:12px;padding:2px 6px;line-height:1">Eliminar</button>' +
               '</div>' +
+              document.getElementById('vx-mesa-lugar-tpl').innerHTML +
               '<div class="vx-drop-zone" ondragover="vxOver(event)" ondragleave="vxLeave(event)" ondrop="vxDrop(event)">' +
                 '<span class="vx-empty-hint">Arrastra personas aquí</span>' +
               '</div>';
@@ -482,7 +501,14 @@ class VX_Admin_Dinner
           // ── Guardar ───────────────────────────────────────────────────────────
 
           window.vxNotificarMesas = function () {
-            if (!confirm('¿Enviar email a cada asistente con el nombre de su mesa?\n\nSolo se notifica a quienes tienen una mesa asignada.')) return;
+            var sinLugar = Array.prototype.filter.call(
+              document.querySelectorAll('#vx-mesas-list .vx-mesa-restaurante'),
+              function (s) { return !s.value; }
+            ).length;
+            var aviso = sinLugar && !vxLugarEvento
+              ? '\n\nOjo: ' + (sinLugar === 1 ? 'una mesa todavía no tiene' : sinLugar + ' mesas todavía no tienen') + ' restaurante, y el correo dirá que se confirma antes de la cena.'
+              : '';
+            if (!confirm('¿Enviar email a cada asistente con su mesa y su restaurante?\n\nSolo se notifica a quienes tienen una mesa asignada. Se envía lo último que guardaste.' + aviso)) return;
             var f = document.createElement('form');
             f.method = 'post';
             f.action = vxAction;
@@ -507,7 +533,8 @@ class VX_Admin_Dinner
               block.querySelectorAll('.vx-chip[data-uid]').forEach(function (c) {
                 uids.push(parseInt(c.dataset.uid, 10));
               });
-              mesas.push({ nombre: nombre, asignados: uids });
+              var lugar = block.querySelector('.vx-mesa-restaurante');
+              mesas.push({ nombre: nombre, restaurante_id: lugar ? parseInt(lugar.value, 10) || 0 : 0, asignados: uids });
             });
 
             // Crear form fuera de cualquier form anidado y submitear desde document.body
@@ -566,6 +593,25 @@ class VX_Admin_Dinner
 
         })();
         </script>
+        <?php
+    }
+
+    /** El restaurante de una mesa. Lo usan las mesas guardadas y las nuevas. */
+    private static function render_selector_restaurante( array $restaurantes, int $elegido = 0 ): void
+    {
+        ?>
+        <label class="vx-mesa-lugar">Restaurante
+          <select class="vx-mesa-restaurante">
+            <option value="">Por definir</option>
+            <?php foreach ( $restaurantes as $grupo => $opciones ) : ?>
+            <optgroup label="<?php echo esc_attr( $grupo ); ?>">
+              <?php foreach ( $opciones as $id => $etiqueta ) : ?>
+              <option value="<?php echo (int) $id; ?>"<?php selected( $elegido, $id ); ?>><?php echo esc_html( $etiqueta ); ?></option>
+              <?php endforeach; ?>
+            </optgroup>
+            <?php endforeach; ?>
+          </select>
+        </label>
         <?php
     }
 
@@ -1008,8 +1054,9 @@ class VX_Admin_Dinner
             $clean = [];
             foreach ( $mesas as $mesa ) {
                 $clean[] = [
-                    'nombre'    => sanitize_text_field( $mesa['nombre'] ?? 'Mesa' ),
-                    'asignados' => array_map( 'absint', (array) ( $mesa['asignados'] ?? [] ) ),
+                    'nombre'         => sanitize_text_field( $mesa['nombre'] ?? 'Mesa' ),
+                    'restaurante_id' => absint( $mesa['restaurante_id'] ?? 0 ),
+                    'asignados'      => array_map( 'absint', (array) ( $mesa['asignados'] ?? [] ) ),
                 ];
             }
             $dinner = VX_Dinner::get( $dinner_id );
@@ -1061,7 +1108,7 @@ class VX_Admin_Dinner
                     [
                         'nombre'      => $user->get_nombre(),
                         'mesa_nombre' => $nombre_mesa,
-                        'dinner'      => $dinner_data,
+                        'dinner'      => array_merge( $dinner_data, $dinner->get_lugar_usuario( (int) $uid ) ),
                     ]
                 );
                 $enviados++;
@@ -1102,7 +1149,7 @@ class VX_Admin_Dinner
             'Ofrece (texto)', 'Busca (texto)',
             'Tags oferta', 'Tags búsqueda', 'Tags perfil',
             'Bio',
-            'Mesa asignada',
+            'Mesa asignada', 'Restaurante',
         ];
 
         $filename = 'vitrinexo-4dinner-' . $dinner->get_ciudad() . '-' . date( 'Ymd', $dinner->get_fecha() ) . '.csv';
@@ -1141,6 +1188,7 @@ class VX_Admin_Dinner
                 implode( ', ', $u->get_profile_tags() ),
                 $u->get_bio(),
                 $mesa,
+                $dinner->get_lugar_usuario( (int) $uid )['restaurante'],
             ] );
         }
 
