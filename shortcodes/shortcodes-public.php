@@ -202,7 +202,7 @@ add_shortcode( 'vx_landing', function (): string {
             <div class="vx-nocturna-banner">
                 <img class="vx-nocturna-banner__img" src="<?php echo esc_url( vx_asset_url( 'marca/4dinner-puesto-libre.jpg' ) ); ?>" width="2000" height="667" alt="Tres personas ríen sentadas a una mesa redonda en un restaurante amplio y cálido, con velas, flores y servilletas de colores. En la cuarta silla hay una silueta lavanda de borde punteado: el puesto que queda libre." />
                 <!-- El botón va sobre la foto: debajo de ella se perdía. -->
-                <p class="vx-nocturna-banner__accion"><a class="btn-vx btn-primary-vx btn-vx-lg" href="<?php echo esc_url( home_url( '/4dinner/' ) ); ?>">Cómo funciona la cena <i class="ti ti-arrow-right" aria-hidden="true"></i></a></p>
+                <p class="vx-nocturna-banner__accion"><a class="btn-vx btn-primary-vx btn-vx-lg" href="<?php echo esc_url( home_url( '/landing-4dinner/' ) ); ?>">Cómo funciona la cena <i class="ti ti-arrow-right" aria-hidden="true"></i></a></p>
             </div>
         </div>
     </section>
@@ -622,7 +622,7 @@ add_shortcode( 'vx_landing_4dinner', function (): string {
               4 personas.<br>1 mesa.<br><em style="font-style:italic">1 conversación real.</em>
             </h1>
             <p style="font-size:1rem;color:var(--color-text-primary);line-height:1.7;max-width:480px;margin-bottom:2rem">
-              Cada miércoles a las 20:00, cuatro miembros de Vitrinexo se sientan a cenar en su ciudad. Sin agenda formal, sin pitches. Solo personas que ya se conocen por sus fichas y quieren dar el paso a lo presencial.
+              Los miércoles a las 20:00, cuatro miembros de Vitrinexo se sientan a cenar. Sin agenda formal: una conversación de trabajo entre personas de distintos rubros.
             </p>
             <div class="d-flex gap-3 flex-wrap">
               <a href="<?php echo esc_url( $registro_url ); ?>" class="btn-vx btn-vx-lg btn-4dinner-cta">
@@ -645,15 +645,15 @@ add_shortcode( 'vx_landing_4dinner', function (): string {
                   <div class="stat-label-hero">hora local, miércoles</div>
                 </div>
                 <div class="col-4">
-                  <div class="stat-num-hero">18+</div>
-                  <div class="stat-label-hero">ciudades activas</div>
+                  <div class="stat-num-hero">$0</div>
+                  <div class="stat-label-hero">por sentarte a la mesa</div>
                 </div>
               </div>
               <hr style="border-color:var(--color-text-primary);margin:1.25rem 0">
               <div class="d-flex flex-column gap-2">
-                <div class="d-flex align-items-center gap-2 checklist-item-hero"><i class="ti ti-circle-check checklist-icon-hero"></i> Cada quien paga su consumo, sin costo de acceso</div>
+                <div class="d-flex align-items-center gap-2 checklist-item-hero"><i class="ti ti-circle-check checklist-icon-hero"></i> Cada persona paga su consumo</div>
                 <div class="d-flex align-items-center gap-2 checklist-item-hero"><i class="ti ti-circle-check checklist-icon-hero"></i> Perfiles mixtos de industria, nada de silos</div>
-                <div class="d-flex align-items-center gap-2 checklist-item-hero"><i class="ti ti-circle-check checklist-icon-hero"></i> Simultáneo en múltiples ciudades todos los miércoles</div>
+                <div class="d-flex align-items-center gap-2 checklist-item-hero"><i class="ti ti-circle-check checklist-icon-hero"></i> Partimos en Santiago; las fechas están en la agenda</div>
                 <div class="d-flex align-items-center gap-2 checklist-item-hero"><i class="ti ti-circle-check checklist-icon-hero"></i> Exclusivo para miembros verificados de Vitrinexo</div>
               </div>
             </div>
@@ -674,12 +674,12 @@ add_shortcode( 'vx_landing_4dinner', function (): string {
           </h2>
           <p class="text-lead-muted mb-3">Las conferencias, los happy hours y los eventos masivos generan tarjetas de presentación. Las cenas íntimas generan relaciones reales.</p>
           <p class="text-lead-muted mb-3">Con solo 4 personas en la mesa, no hay forma de esconderse ni de hacer networking superficial. La conversación va en serio porque tiene que ir en serio.</p>
-          <p class="text-lead-muted">Y como todos son miembros verificados de <span class="vx-name">Vitrinexo</span>, ya se conocen por sus fichas antes de llegar, lo que hace que la primera hora valga por tres.</p>
+          <p class="text-lead-muted">Y como todos son miembros verificados de <span class="vx-name">Vitrinexo</span>, sabes que detrás de cada persona hay una empresa real.</p>
         </div>
         <div class="col-12 col-lg-7">
           <div class="row g-3">
             <div class="col-6"><div class="card-vx h-100"><div class="card-title-sm">Conexiones que perduran</div><p class="text-body-muted mb-0">Una cena de Vitrinexo 4Dinner genera más conexiones de valor que una tarde entera en un evento masivo.</p></div></div>
-            <div class="col-6"><div class="card-vx h-100"><div class="card-title-sm">Siempre en tu ciudad</div><p class="text-body-muted mb-0">Cada miércoles hay mesas en más de 18 ciudades, de Santiago a Ciudad de México. Te sientas en la tuya.</p></div></div>
+            <div class="col-6"><div class="card-vx h-100"><div class="card-title-sm">Partimos en Santiago</div><p class="text-body-muted mb-0">Las primeras mesas son en Santiago. Cuando se abra otra ciudad, la verás en la agenda.</p></div></div>
             <div class="col-6"><div class="card-vx h-100"><div class="card-title-sm">Solo verificados</div><p class="text-body-muted mb-0">No hay sorpresas. Todos los comensales tienen ficha verificada en <span class="vx-name">Vitrinexo</span>.</p></div></div>
             <div class="col-6"><div class="card-vx h-100"><div class="card-title-sm">Sin costo de acceso</div><p class="text-body-muted mb-0">Cada persona paga su consumo. <span class="vx-name">Vitrinexo</span> coordina la mesa, gratis.</p></div></div>
           </div>
@@ -703,8 +703,8 @@ add_shortcode( 'vx_landing_4dinner', function (): string {
           <div class="col-12 col-md-6 col-lg-3">
             <div class="card-vx text-center h-100">
               <div class="step-circle step-circle--cyan">2</div>
-              <div class="card-title-sm">Activa Vitrinexo 4Dinner</div>
-              <p class="text-sm-muted mb-0" style="line-height:1.6">Desde tu perfil, activa Vitrinexo 4Dinner e indica tu ciudad y disponibilidad.</p>
+              <div class="card-title-sm">Pide tu puesto</div>
+              <p class="text-sm-muted mb-0" style="line-height:1.6">Con tu perfil aprobado, elige una cena de la agenda y toca «Quiero ir».</p>
             </div>
           </div>
           <div class="col-12 col-md-6 col-lg-3">
@@ -769,7 +769,7 @@ add_shortcode( 'vx_landing_4dinner', function (): string {
       <!-- CTA FINAL -->
       <div class="text-center py-5">
         <h2 style="font-size:clamp(1.6rem,3vw,2.2rem);font-weight:400;letter-spacing:var(--ls-h2);margin-bottom:1rem">¿Listo para tu primera cena?</h2>
-        <p class="text-lead-muted mb-4">Crea tu cuenta en <span class="vx-name">Vitrinexo</span>, activa Vitrinexo 4Dinner en tu perfil y el equipo te asigna a la próxima mesa disponible en tu ciudad.</p>
+        <p class="text-lead-muted mb-4">Crea tu cuenta en <span class="vx-name">Vitrinexo</span>, pide tu puesto en una cena de la agenda y el equipo arma tu mesa.</p>
         <div class="d-flex justify-content-center gap-3 flex-wrap">
           <a href="<?php echo esc_url( $registro_url ); ?>" class="btn-vx btn-primary-vx btn-vx-lg">
             <i class="ti ti-user-plus me-1"></i>Crear mi cuenta gratis
