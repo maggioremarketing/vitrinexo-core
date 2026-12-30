@@ -232,7 +232,7 @@ class VX_Cron
 
                 VX_Mailer::send(
                     $user->get_email(),
-                    'Mañana es tu Vitrinexo 4Dinner en ' . $dinner->get_ciudad() . ' · Recordatorio',
+                    '¡Mañana es noche de Vitrinexo 4Dinner!',
                     'dinner_recordatorio',
                     [
                         'nombre'      => $user->get_nombre(),

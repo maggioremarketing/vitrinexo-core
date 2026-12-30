@@ -86,7 +86,8 @@ $DATOS = [
     'lista_cuentas' => [ [ 'nombre' => 'Ana Reyes', 'email' => 'ana@ejemplo.cl', 'fecha' => '01/12/2026' ] ],
     'lista_senior'  => [ [ 'nombre' => 'Ana Reyes', 'email' => 'ana@ejemplo.cl', 'industria' => 'Banca' ] ],
     'campos' => [ 'cargo' => 'Gerenta', 'empresa' => 'Acme' ],
-    'mesa_nombre' => 'Mesa 1',
+    'mesa_nombre' => 'Mesa 1', 'plazo_cancelacion' => 'viernes 29 de enero a las 17:30',
+    'pistas' => [ 'Legal y ética', 'Diseño y creatividad' ],
     'comensales' => [ [ 'nombre' => 'Bruno Diaz', 'empresa' => 'Acme', 'cargo' => 'Gerente' ] ],
     // El resumen semanal devuelve '' cuando no hay a quien mostrar, y una
     // plantilla vacia no se mide. Con gente adentro, se mide.
@@ -117,6 +118,14 @@ $fallos = array_merge( $fallos, vx_voz_revisar(
     'dinner_confirmacion sin mesa',
     VX_Email_Templates::render( 'dinner_confirmacion', [ 'comensales' => [] ] + $DATOS )
 ) );
+
+// Las cenas se cancelan avisándole al equipo: sus correos dicen dónde, y
+// ninguno manda a hacerlo en la plataforma.
+foreach ( [ 'dinner_interes', 'dinner_mesa_asignada', 'dinner_recordatorio' ] as $de_cena ) {
+    $texto = strip_tags( VX_Email_Templates::render( $de_cena, $DATOS ) );
+    if ( ! str_contains( $texto, 'contacto@vitrinexo.com' ) ) $fallos[] = "$de_cena no dice a quién avisar si no puede ir";
+    if ( preg_match( '/retirar tu inter|desde la p/u', $texto ) ) $fallos[] = "$de_cena manda a cancelar en la plataforma";
+}
 
 foreach ( $plantillas as $nombre ) {
     $html = VX_Email_Templates::render( $nombre, $DATOS );

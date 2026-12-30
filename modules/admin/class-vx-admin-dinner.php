@@ -1110,14 +1110,17 @@ class VX_Admin_Dinner
             foreach ( (array) ( $mesa['asignados'] ?? [] ) as $uid ) {
                 $user = VX_User::get( (int) $uid );
                 if ( ! $user ) continue;
+                $empresa = $user->get_empresa_activa();
 
                 VX_Mailer::send(
                     $user->get_email(),
-                    'Tu mesa para el Vitrinexo 4Dinner de ' . $dinner->get_ciudad() . ' está lista',
+                    '¡Tu mesa del ' . date_i18n( 'l', $dinner->get_fecha() ) . ' está servida!',
                     'dinner_mesa_asignada',
                     [
                         'nombre'      => $user->get_nombre(),
+                        'empresa'     => $empresa ? $empresa->post_title : '',
                         'mesa_nombre' => $nombre_mesa,
+                        'pistas'      => $dinner->get_pistas_mesa( (int) $uid ),
                         'dinner'      => array_merge( $dinner_data, $dinner->get_lugar_usuario( (int) $uid ) ),
                     ]
                 );
