@@ -8,6 +8,10 @@ on:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    # El servidor va por nombre y no por IP: Hostinger movió la cuenta en
+    # diciembre de 2026, la IP guardada como secreto quedó apuntando al servidor
+    # anterior y todas las subidas terminaban en «Permission denied». Hostinger
+    # mantiene ftp.vitrinexo.com en el servidor donde vive el sitio.
     env:
       FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
@@ -81,7 +85,7 @@ jobs:
           done
           true
         env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_HOST: ftp.vitrinexo.com
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
 
@@ -93,7 +97,7 @@ jobs:
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o ConnectTimeout=30 -p $SSH_PORT" \
             ./ "$SSH_USERNAME@$SSH_HOST:$SSH_TARGET/"
         env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_HOST: ftp.vitrinexo.com
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
           SSH_TARGET: ${{ secrets.SSH_TARGET }}
@@ -107,7 +111,7 @@ jobs:
             -e "ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=no -o ConnectTimeout=30 -p $SSH_PORT" \
             ./ "$SSH_USERNAME@$SSH_HOST:$SSH_TARGET/"
         env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_HOST: ftp.vitrinexo.com
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
           SSH_TARGET: ${{ secrets.SSH_TARGET }}
@@ -121,7 +125,7 @@ jobs:
              wp cache flush --allow-root 2>/dev/null && echo 'Object cache OK' || true && \
              wp litespeed-purge all --allow-root 2>/dev/null && echo 'LiteSpeed OK' || true"
         env:
-          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_HOST: ftp.vitrinexo.com
           SSH_PORT: ${{ secrets.SSH_PORT }}
           SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
           SSH_TARGET: ${{ secrets.SSH_TARGET }}
