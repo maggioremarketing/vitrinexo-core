@@ -166,6 +166,9 @@ $cerrada = $ver( 'vx_4dinner', 50, '2027-06-04 08:00:00' );
 $regla( 'después del cierre no se puede pedir puesto', str_contains( $cerrada, 'Inscripciones cerradas' ) && ! str_contains( $cerrada, 'Quiero ir' ) );
 $publica = $ver( 'vx_landing_4dinner', 0, '2027-05-20 12:00:00' );
 $regla( 'la página pública la muestra disponible', str_contains( $publica, 'Disponible' ) && str_contains( $publica, 'Mesas de 4' ) );
+$regla( 'ninguna de las dos promete ciudades que no están en la agenda', ! preg_match( '/18\+|18 ciudades|múltiples ciudades/u', $publica . $abierta ) );
+$portada = file_get_contents( __DIR__ . '/shortcodes/shortcodes-public.php' );
+$regla( 'el botón de la portada lleva a la página que se ve sin iniciar sesión', (bool) preg_match( "~home_url\( '/landing-4dinner/' \) \); \?>\">Cómo funciona la cena~", $portada ) );
 $regla( 'a las 21:00 de la víspera la cena es mañana', str_contains( $ver( 'vx_mis_eventos', 1, '2027-06-09 21:00:00' ), 'Mañana' ) );
 $regla( 'y a la mañana siguiente es hoy', str_contains( $ver( 'vx_mis_eventos', 1, '2027-06-10 09:00:00' ), '¡Es hoy!' ) );
 

@@ -4793,7 +4793,7 @@ add_shortcode( 'vx_4dinner', function (): string {
             <div class="row g-4 align-items-center">
                 <div class="col-12 col-md-7">
                     <p class="text-md-muted" style="line-height:1.7;margin:0">
-                        Cada miércoles a las 20:00, 4 miembros de la red Vitrinexo se sientan a cenar en una ciudad distinta. Sin agenda, sin pitches formales. Solo conversación real entre personas que ya se conocen por sus fichas. Cada quien paga su consumo.
+                        Los miércoles a las 20:00, cuatro miembros de Vitrinexo se sientan a cenar. Sin agenda formal: una conversación de trabajo entre personas de distintos rubros. Partimos en Santiago y cada persona paga su consumo.
                     </p>
                 </div>
                 <div class="col-12 col-md-5">
@@ -4807,8 +4807,8 @@ add_shortcode( 'vx_4dinner', function (): string {
                             <div class="stat-label-vx">hora local, miércoles</div>
                         </div>
                         <div class="col-4 text-center">
-                            <div class="stat-num-vx stat-num-vx--secondary stat-num-vx--md">18+</div>
-                            <div class="stat-label-vx">ciudades activas</div>
+                            <div class="stat-num-vx stat-num-vx--secondary stat-num-vx--md">$0</div>
+                            <div class="stat-label-vx">por sentarte a la mesa</div>
                         </div>
                     </div>
                 </div>
