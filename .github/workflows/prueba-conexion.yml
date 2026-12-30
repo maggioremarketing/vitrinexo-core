@@ -1,0 +1,33 @@
+name: Prueba de conexion
+
+on:
+  push:
+    branches:
+      - claude/subida-automatica-servidor
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar la entrada al servidor actual, sin escribir nada
+        env:
+          HOST_SECRETO: ${{ secrets.SSH_HOST }}
+          DESTINO_SECRETO: ${{ secrets.SSH_TARGET }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USERNAME: ${{ secrets.SSH_USERNAME }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          NUEVO=ftp.vitrinexo.com
+          DESTINO=domains/vitrinexo.com/public_html/wp-content/plugins/vitrinexo-core
+          IP_NUEVA=$(getent ahostsv4 "$NUEVO" | awk 'NR==1{print $1}')
+          IP_SECRETO=$(getent ahostsv4 "$HOST_SECRETO" | awk 'NR==1{print $1}')
+          [ "$IP_NUEVA" = "$IP_SECRETO" ] && echo "RESULTADO host: el secreto ya apunta al actual" || echo "RESULTADO host: el secreto apunta a otro servidor"
+          case "$DESTINO_SECRETO" in *domains/vitrinexo.com/public_html/*) echo "RESULTADO carpeta: la actual";; *) echo "RESULTADO carpeta: otra";; esac
+          S="ssh -i $HOME/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=30 -p $SSH_PORT"
+          $S "$SSH_USERNAME@$NUEVO" "test -d '$DESTINO' && echo 'RESULTADO entrada: funciona'" || echo "RESULTADO entrada: rechazada"
+          echo "Cambios que haria la subida:"
+          rsync -az --checksum --delete --dry-run --itemize-changes --exclude '.git' -e "$S" ./ "$SSH_USERNAME@$NUEVO:$DESTINO/" | head -30 || true
