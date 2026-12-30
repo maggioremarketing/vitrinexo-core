@@ -124,10 +124,11 @@ function vx_rest_dinner_interes_agregar( WP_REST_Request $request ): WP_REST_Res
     if ( $user_obj ) {
         VX_Mailer::send(
             $user_obj->get_email(),
-            'Tu interés en el Vitrinexo 4Dinner de ' . $dinner->get_ciudad() . ' fue registrado',
+            '¡Estás dentro! Te anotaste al Vitrinexo 4Dinner del ' . date_i18n( 'j \d\e F', $dinner->get_fecha() ),
             'dinner_interes',
             [
                 'nombre' => $user_obj->get_nombre(),
+                'plazo_cancelacion' => $dinner->get_plazo_cancelacion(),
                 'dinner' => [
                     'ciudad' => $dinner->get_ciudad(),
                     'fecha'  => $dinner->get_fecha(),

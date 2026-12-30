@@ -243,6 +243,43 @@ class VX_Dinner
             && ! $this->is_deadline_passed();
     }
 
+    /**
+     * Hasta cuándo se puede avisar que no se va: el viernes anterior a la cena,
+     * a las 17:30. Deja el lunes para cerrar los restaurantes con las mesas ya
+     * definidas. Va vacío si ese viernes ya pasó, para no pedir algo imposible.
+     */
+    public function get_plazo_cancelacion(): string
+    {
+        $fecha = $this->get_fecha();
+        if ( ! $fecha ) return '';
+
+        // Del día de la cena hacia atrás hasta el viernes (N=5); un viernes salta al anterior.
+        $dias    = ( (int) date_i18n( 'N', $fecha ) + 2 ) % 7 ?: 7;
+        $viernes = strtotime( "-$dias days", $fecha );
+        $limite  = strtotime( date( 'Y-m-d', $viernes ) . ' 17:30:00' );
+        if ( current_time( 'timestamp' ) > $limite ) return '';
+
+        return date_i18n( 'l j \d\e F', $viernes ) . ' a las 17:30';
+    }
+
+    /**
+     * Pistas de quienes comparten la mesa: el rubro de cada uno, sin nombres.
+     *
+     * @return string[]
+     */
+    public function get_pistas_mesa( int $user_id ): array
+    {
+        $pistas = [];
+        foreach ( (array) ( $this->get_user_mesa( $user_id )['asignados'] ?? [] ) as $uid ) {
+            if ( (int) $uid === $user_id ) continue;
+            $user  = VX_User::get( (int) $uid );
+            $rubro = $user ? trim( $user->get_industria() ) : '';
+            if ( '' === $rubro || 'otro' === mb_strtolower( $rubro ) ) continue;
+            $pistas[] = $rubro;
+        }
+        return array_values( array_unique( $pistas ) );
+    }
+
     // ── Mesas ─────────────────────────────────────────────────────────────────
 
     /**

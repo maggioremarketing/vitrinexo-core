@@ -32,6 +32,7 @@ class VX_User {
     public function get_foto_url() { return ''; }
     public function get_empresa_activa() { return null; }
     public function get_empresa_principal() { return null; }
+    public function get_industria() { return [ 5 => 'Diseño y creatividad', 6 => 'Legal y ética', 7 => 'Otro' ][ $this->id ] ?? ''; }
     public function __call( $m, $a ) { return ''; }
 }
 class VX_Auth { public static function __callStatic( $m, $a ) { return null; } }
@@ -152,6 +153,25 @@ foreach ( [ '00:05', '09:00', '20:00', '23:50' ] as $hora ) {
         $regla( "el $dia a las $hora salen $esperados recordatorios", $esperados === count( VX_Mailer::$enviados ) );
     }
 }
+
+// ── Los correos de la cena ───────────────────────────────────────────────────
+$regla( 'las pistas dan el rubro de los demás y no el propio', [ 'Legal y ética' ] === $cena->get_pistas_mesa( 5 ) );
+$regla( 'sin mesa no hay pistas', [] === $cena->get_pistas_mesa( 9 ) );
+$cena->set_mesas( [ [ 'nombre' => 'Mesa 1', 'asignados' => [ 1, 3, 4 ] ], [ 'nombre' => 'Mesa 2', 'asignados' => [ 5, 6, 7 ] ] ] );
+$regla( '«Otro» no es una pista', [ 'Diseño y creatividad' ] === $cena->get_pistas_mesa( 6 ) );
+
+$fecha_prueba = $cena->get_fecha();
+foreach ( [ '2027-02-03' => '29', '2027-02-05' => '29', '2027-02-06' => '5' ] as $dia => $viernes ) {
+    update_post_meta( 1, VX_Dinner_Meta::FECHA, strtotime( "$dia 20:00:00" ) );
+    $AHORA = '2027-01-10 12:00:00';
+    $regla( "una cena el $dia se cancela hasta el viernes $viernes", str_contains( $cena->get_plazo_cancelacion(), " $viernes de " ) && str_ends_with( $cena->get_plazo_cancelacion(), 'a las 17:30' ) );
+}
+update_post_meta( 1, VX_Dinner_Meta::FECHA, strtotime( '2027-02-03 20:00:00' ) );
+$AHORA = '2027-01-29 17:29:00';
+$regla( 'un minuto antes todavía hay plazo', '' !== $cena->get_plazo_cancelacion() );
+$AHORA = '2027-01-29 17:31:00';
+$regla( 'pasado el plazo, el correo no lo ofrece', '' === $cena->get_plazo_cancelacion() );
+update_post_meta( 1, VX_Dinner_Meta::FECHA, $fecha_prueba );
 
 // ── Lo que ven los miembros ──────────────────────────────────────────────────
 $ver = function ( string $pantalla, int $quien, string $cuando ) use ( &$YO, &$AHORA, $PANTALLAS ) {

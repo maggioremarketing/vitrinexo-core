@@ -562,6 +562,25 @@ class VX_Email_Templates
         return self::wrapper( $content );
     }
 
+    /** Las cenas se cancelan avisándole al equipo, por eso todos sus correos dicen dónde. */
+    private const CONTACTO_CENAS = '<a href="mailto:contacto@vitrinexo.com" style="color:#AD4319;font-weight:600;text-decoration:none;">contacto@vitrinexo.com</a>';
+
+    private static function fecha_cena( array $dinner ): string
+    {
+        return ! empty( $dinner['fecha'] ) ? esc_html( date_i18n( 'l j \d\e F', (int) $dinner['fecha'] ) ) : 'próximo miércoles';
+    }
+
+    /** La ficha con cuándo, dónde y en qué mesa, igual en todos los correos de una cena. */
+    private static function ficha_cena( array $dinner, string $mesa = '' ): string
+    {
+        return '<div style="background:#14161F;border-radius:12px;padding:20px;margin:20px 0;color:#fff;">'
+            . '<p style="margin:0 0 14px;font-size:20px;font-weight:700;">Vitrinexo 4Dinner ' . esc_html( $dinner['ciudad'] ?? '' ) . '</p>'
+            . '<p style="margin:0 0 6px;font-size:14px;color:#E6E2DB;">Fecha: ' . self::fecha_cena( $dinner ) . ' · 20:00</p>'
+            . '<p style="margin:0;font-size:14px;color:#E6E2DB;">Lugar: ' . self::lugar( $dinner ) . '</p>'
+            . ( '' !== $mesa ? '<p style="margin:6px 0 0;font-size:14px;color:#E6E2DB;">Tu mesa: ' . esc_html( $mesa ) . '</p>' : '' )
+            . '</div>';
+    }
+
     /**
      * El lugar de una cena, ya escapado. El restaurante se puede definir a
      * última hora, y hasta entonces el correo lo dice en vez de dejar un hueco.
@@ -626,25 +645,22 @@ class VX_Email_Templates
      */
     private static function tpl_dinner_interes( array $d ): string
     {
-        $nombre    = esc_html( $d['nombre'] ?? '' );
-        $dinner    = $d['dinner'] ?? [];
-        $ciudad    = esc_html( $dinner['ciudad'] ?? '' );
-        $fecha_str = ! empty( $dinner['fecha'] ) ? date_i18n( 'l j \d\e F \d\e Y', (int) $dinner['fecha'] ) : '';
+        $nombre = esc_html( $d['nombre'] ?? '' );
+        $dinner = $d['dinner'] ?? [];
+        $ciudad = esc_html( $dinner['ciudad'] ?? '' );
+        $fecha  = self::fecha_cena( $dinner );
+        $plazo  = esc_html( $d['plazo_cancelacion'] ?? '' );
 
-        $content = self::h1( "¡$nombre, recibimos tu interés!" )
-            . self::p( "Tu interés en el <strong>Vitrinexo 4Dinner $ciudad</strong>" . ( $fecha_str ? " del $fecha_str" : '' ) . " quedó registrado." )
-            . '<div style="background:#FAF7C9;border:1px solid #F2EC79;border-radius:12px;padding:20px;margin:20px 0;">'
-            . '<p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#14161F;text-transform:uppercase;letter-spacing:.5px;">¿Qué sigue?</p>'
-            . '<ul style="margin:0;padding-left:18px;color:#14161F;font-size:14px;line-height:1.8;">'
-            . '<li>El equipo de Vitrinexo revisa los interesados y arma las mesas.</li>'
-            . '<li>Si quedas seleccionado, recibirás una <strong>invitación oficial</strong> con todos los detalles.</li>'
-            . '<li>La cena es el <strong>miércoles a las 20:00</strong>, hora local.</li>'
-            . '</ul>'
-            . '</div>'
+        $content = self::h1( "¡Estás dentro, $nombre!" )
+            . self::p( "Recibimos tu inscripción al <strong>Vitrinexo 4Dinner</strong> del <strong>$fecha</strong> en $ciudad." )
+            . self::p( 'Ahora armamos las mesas. Te avisaremos dónde es apenas la tuya esté lista.' )
             . '<div style="text-align:center;margin:28px 0;">'
-            . self::btn( home_url( '/4dinner/' ), 'Ver próximas cenas' )
+            . self::btn( home_url( '/4dinner/' ), 'Ver mi inscripción' )
             . '</div>'
-            . self::p( '<small style="color:#5C5F6B;">¿No puedes asistir? Puedes retirar tu interés desde la página del evento.</small>' );
+            . self::p( $plazo
+                ? "Si no puedes ir, avísanos hasta el $plazo a " . self::CONTACTO_CENAS . ' para que otra persona tome tu lugar.'
+                : 'Si no puedes ir, avísanos cuanto antes a ' . self::CONTACTO_CENAS . ' para que otra persona tome tu lugar.' )
+            . self::p( '<strong>Equipo Vitrinexo</strong>' );
 
         return self::wrapper( $content );
     }
@@ -655,33 +671,19 @@ class VX_Email_Templates
      */
     private static function tpl_dinner_recordatorio( array $d ): string
     {
-        $nombre      = esc_html( $d['nombre'] ?? '' );
-        $dinner      = $d['dinner'] ?? [];
-        $mesa_nombre = esc_html( $d['mesa_nombre'] ?? '' );
-        $fecha_str   = ! empty( $dinner['fecha'] ) ? date_i18n( 'l j \d\e F', (int) $dinner['fecha'] ) : 'mañana';
+        $nombre = esc_html( $d['nombre'] ?? '' );
+        $dinner = $d['dinner'] ?? [];
 
-        $mesa_html = $mesa_nombre
-            ? '<div style="background:#F4F1EC;border-radius:8px;padding:14px 16px;margin:20px 0;border-left:4px solid #A9C6E8;">'
-              . '<p style="margin:0 0 2px;font-size:11px;font-weight:700;color:#8BA3C0;text-transform:uppercase;letter-spacing:.5px;">Tu mesa asignada</p>'
-              . '<p style="margin:0;font-size:18px;font-weight:700;color:#14161F;">' . $mesa_nombre . '</p>'
-              . '</div>'
-            : '';
-
-        $content = self::h1( "¡$nombre, tu Vitrinexo 4Dinner es $fecha_str!" )
-            . self::p( 'Es <strong>mañana a las 20:00</strong>. Aquí un recordatorio de los detalles:' )
-            . '<div style="background:#14161F;border-radius:12px;padding:20px;margin:20px 0;color:#fff;">'
-            . '<p style="margin:0 0 4px;font-size:12px;color:#5C5F6B;text-transform:uppercase;letter-spacing:.5px;">Tu cena</p>'
-            . '<p style="margin:0 0 14px;font-size:20px;font-weight:700;">Vitrinexo 4Dinner ' . esc_html( $dinner['ciudad'] ?? '' ) . '</p>'
-            . '<p style="margin:0 0 6px;font-size:14px;color:#E6E2DB;">Fecha: ' . $fecha_str . ' · 20:00</p>'
-            . '<p style="margin:0;font-size:14px;color:#E6E2DB;">Lugar: ' . self::lugar( $dinner ) . '</p>'
+        $content = self::h1( '¡Mañana es noche de Vitrinexo 4Dinner!' )
+            . self::p( "Hola, $nombre:" )
+            . self::p( 'Mañana a las 20:00 te esperan aquí:' )
+            . self::ficha_cena( $dinner, $d['mesa_nombre'] ?? '' )
+            . self::p( 'Networking servido a la mesa. ¡Que la disfrutes!' )
+            . '<div style="text-align:center;margin:28px 0;">'
+            . self::btn( home_url( '/4dinner/' ), 'Ver detalles de la cena' )
             . '</div>'
-            . $mesa_html
-            . '<div style="background:#CBE5D8;border-radius:8px;padding:14px 16px;margin:20px 0;">'
-            . '<p style="margin:0;font-size:13px;color:#14161F;"><strong>Recuerda:</strong> cada quien paga su consumo. Sin agenda formal, la conversación fluye sola.</p>'
-            . '</div>'
-            . '<div style="text-align:center;margin:24px 0;">'
-            . self::btn( home_url( '/4dinner/' ), 'Ver detalles del evento' )
-            . '</div>';
+            . self::p( 'Si te surge algo, avísanos cuanto antes a ' . self::CONTACTO_CENAS . '.' )
+            . self::p( '<strong>Equipo Vitrinexo</strong>' );
 
         return self::wrapper( $content );
     }
@@ -692,28 +694,30 @@ class VX_Email_Templates
      */
     private static function tpl_dinner_mesa_asignada( array $d ): string
     {
-        $nombre      = esc_html( $d['nombre'] ?? '' );
-        $dinner      = $d['dinner'] ?? [];
-        $mesa_nombre = esc_html( $d['mesa_nombre'] ?? '' );
-        $fecha_str   = ! empty( $dinner['fecha'] ) ? date_i18n( 'l j \d\e F', (int) $dinner['fecha'] ) : '';
+        $nombre  = esc_html( $d['nombre'] ?? '' );
+        $empresa = esc_html( $d['empresa'] ?? '' ) ?: 'tu empresa';
+        $dinner  = $d['dinner'] ?? [];
+        $pistas  = array_values( array_filter( (array) ( $d['pistas'] ?? [] ) ) );
 
-        $content = self::h1( "¡$nombre, ya tienes mesa asignada!" )
-            . self::p( 'El equipo ya armó las mesas para el Vitrinexo 4Dinner de <strong>' . esc_html( $dinner['ciudad'] ?? '' ) . '</strong>. Esta es tu asignación:' )
-            . '<div style="background:#F4F1EC;border-radius:12px;padding:20px;margin:20px 0;border-left:4px solid #A9C6E8;text-align:center;">'
-            . '<p style="margin:0 0 4px;font-size:12px;font-weight:700;color:#8BA3C0;text-transform:uppercase;letter-spacing:.5px;">Tu mesa</p>'
-            . '<p style="margin:0;font-size:28px;font-weight:700;color:#14161F;">' . $mesa_nombre . '</p>'
+        $pistas_html = '';
+        foreach ( $pistas as $pista ) {
+            $pistas_html .= '<li>' . esc_html( $pista ) . '</li>';
+        }
+
+        $content = self::h1( "¡Tu mesa está servida, $nombre!" )
+            . self::p( 'Ya tienes mesa. Te esperamos aquí:' )
+            . self::ficha_cena( $dinner, $d['mesa_nombre'] ?? '' )
+            . self::p( "Elegimos tu mesa pensando en ti: personas de distintos rubros, cuatro como máximo. Lleva ganas de conversar y algo que contar de $empresa." )
+            . ( $pistas_html
+                ? '<p style="margin:0 0 8px;font-size:15px;font-weight:600;color:#14161F;">Algunas pistas de quienes te acompañan:</p>'
+                  . '<ul style="margin:0 0 16px;padding-left:18px;color:#14161F;font-size:15px;line-height:1.8;">' . $pistas_html . '</ul>'
+                : '' )
+            . self::p( 'Sentarse no cuesta nada; cada persona paga su consumo.' )
+            . '<div style="text-align:center;margin:28px 0;">'
+            . self::btn( home_url( '/4dinner/' ), 'Ver detalles de la cena' )
             . '</div>'
-            . '<div style="background:#14161F;border-radius:12px;padding:20px;margin:20px 0;color:#fff;">'
-            . '<p style="margin:0 0 4px;font-size:12px;color:#5C5F6B;text-transform:uppercase;letter-spacing:.5px;">Detalles del evento</p>'
-            . ( $fecha_str ? '<p style="margin:0 0 6px;font-size:14px;color:#E6E2DB;">Fecha: ' . $fecha_str . ' · 20:00</p>' : '' )
-            . '<p style="margin:0;font-size:14px;color:#E6E2DB;">Lugar: ' . self::lugar( $dinner ) . '</p>'
-            . '</div>'
-            . '<div style="background:#CBE5D8;border-radius:8px;padding:14px 16px;margin:20px 0;">'
-            . '<p style="margin:0;font-size:13px;color:#14161F;"><strong>Recuerda:</strong> cada quien paga su consumo. Sin agenda formal, la conversación fluye sola.</p>'
-            . '</div>'
-            . '<div style="text-align:center;margin:24px 0;">'
-            . self::btn( home_url( '/4dinner/' ), 'Ver detalles del evento' )
-            . '</div>';
+            . self::p( 'Si te surge algo, avísanos cuanto antes a ' . self::CONTACTO_CENAS . '.' )
+            . self::p( '<strong>Equipo Vitrinexo</strong>' );
 
         return self::wrapper( $content );
     }
