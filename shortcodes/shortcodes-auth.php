@@ -4807,8 +4807,8 @@ add_shortcode( 'vx_4dinner', function (): string {
                             <div class="stat-label-vx">hora local, miércoles</div>
                         </div>
                         <div class="col-4 text-center">
-                            <div class="stat-num-vx stat-num-vx--secondary stat-num-vx--md">$0</div>
-                            <div class="stat-label-vx">por sentarte a la mesa</div>
+                            <div class="stat-num-vx stat-num-vx--secondary stat-num-vx--md">1</div>
+                            <div class="stat-label-vx">conversación real</div>
                         </div>
                     </div>
                 </div>

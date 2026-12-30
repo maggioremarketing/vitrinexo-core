@@ -645,8 +645,8 @@ add_shortcode( 'vx_landing_4dinner', function (): string {
                   <div class="stat-label-hero">hora local, miércoles</div>
                 </div>
                 <div class="col-4">
-                  <div class="stat-num-hero">$0</div>
-                  <div class="stat-label-hero">por sentarte a la mesa</div>
+                  <div class="stat-num-hero">1</div>
+                  <div class="stat-label-hero">conversación real</div>
                 </div>
               </div>
               <hr style="border-color:var(--color-text-primary);margin:1.25rem 0">
@@ -674,7 +674,7 @@ add_shortcode( 'vx_landing_4dinner', function (): string {
           </h2>
           <p class="text-lead-muted mb-3">Las conferencias, los happy hours y los eventos masivos generan tarjetas de presentación. Las cenas íntimas generan relaciones reales.</p>
           <p class="text-lead-muted mb-3">Con solo 4 personas en la mesa, no hay forma de esconderse ni de hacer networking superficial. La conversación va en serio porque tiene que ir en serio.</p>
-          <p class="text-lead-muted">Y como todos son miembros verificados de <span class="vx-name">Vitrinexo</span>, sabes que detrás de cada persona hay una empresa real.</p>
+          <p class="text-lead-muted">Y como todos son miembros verificados de <span class="vx-name">Vitrinexo</span>, detrás de cada persona hay una empresa real.</p>
         </div>
         <div class="col-12 col-lg-7">
           <div class="row g-3">
