@@ -498,7 +498,7 @@ function vx_ajax_reset_password_request(): void
     if ( $user ) {
         // Reemplazar el email genérico de WP por uno branded de Vitrinexo
         $nombre_usuario = $user->display_name ?: $user->user_login;
-        add_filter( 'retrieve_password_title', fn() => 'Recupera tu acceso a Vitrinexo' );
+        add_filter( 'retrieve_password_title', fn() => 'Crea tu nueva contraseña de Vitrinexo' );
         add_filter( 'retrieve_password_message', function( $message, $key, $login, $user_data ) use ( $nombre_usuario ) {
             $reset_link = network_site_url( 'wp-login.php?action=rp&key=' . $key . '&login=' . rawurlencode( $login ), 'login' );
 
@@ -708,7 +708,7 @@ function vx_rest_eliminar_cuenta( WP_REST_Request $request ): WP_REST_Response
     $email_usuario  = $user->user_email;
     VX_Mailer::send(
         $email_usuario,
-        'Tu cuenta de Vitrinexo ha sido eliminada',
+        'Cerramos tu vitrina en Vitrinexo',
         'eliminacion_cuenta',
         [
             'nombre' => $nombre_usuario,

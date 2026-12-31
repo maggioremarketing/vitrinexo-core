@@ -830,9 +830,7 @@ add_action( 'admin_action_vx_val_rechazar_cuenta', function () {
     if ( ! current_user_can( 'manage_options' ) ) wp_die( 'Sin permiso.' );
     $user_id = absint( $_GET['user_id'] ?? 0 );
     check_admin_referer( 'vx_val_rechazar_cuenta_' . $user_id );
-    update_user_meta( $user_id, VX_User_Meta::ESTADO, 'rechazado' );
-    delete_user_meta( $user_id, 'vx_token_confirmacion' );
-    delete_user_meta( $user_id, 'vx_token_expira' );
+    VX_Verification::reject_manual( $user_id, sanitize_text_field( wp_unslash( $_GET['motivo'] ?? '' ) ) );
     wp_safe_redirect( admin_url( 'admin.php?page=vx-validaciones&vx_ok=cuenta_rechazada' ) );
     exit;
 } );
@@ -863,7 +861,7 @@ function vx_admin_validaciones_page(): void {
     // Mensajes de feedback
     $mensajes = [
         'cuenta_aprobada'  => [ 'success', 'Cuenta aprobada. El usuario recibirá un email para activarla.' ],
-        'cuenta_rechazada' => [ 'warning', 'Cuenta rechazada.' ],
+        'cuenta_rechazada' => [ 'warning', 'Cuenta rechazada. Le avisamos por correo.' ],
         'senior_aprobado'  => [ 'success', 'Distintivo de Vitrinexo Senior activado. El usuario recibió un email de confirmación.' ],
         'senior_rechazado' => [ 'warning', 'Solicitud de Vitrinexo Senior rechazada.' ],
     ];
@@ -1031,7 +1029,7 @@ function vx_admin_validaciones_page(): void {
                         </a>
                         <a href="<?php echo esc_url( $url_rechazar ); ?>"
                            class="vx-val-btn-reject"
-                           onclick="return confirm('¿Rechazar la cuenta de <?php echo esc_js( $nombre ?: $wp_user->user_email ); ?>? El usuario no podrá activarla.')">
+                           onclick="var m=prompt('¿Por qué no se aprueba la cuenta de <?php echo esc_js( $nombre ?: $wp_user->user_email ); ?>? El motivo va en el correo que recibe la persona.');if(!m||!m.trim())return false;this.href+='&motivo='+encodeURIComponent(m.trim());return true;">
                             Rechazar
                         </a>
                         <a href="<?php echo esc_url( $linkedin_search ); ?>" class="vx-val-btn-view" target="_blank" title="Buscar en LinkedIn">
