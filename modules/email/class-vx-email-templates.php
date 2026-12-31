@@ -58,7 +58,7 @@ class VX_Email_Templates
                     . self::btn( $trimmed, $button_label )
                     . '</div>';
             } else {
-                $buffer[] = esc_html( $line );
+                $buffer[] = esc_html( self::sin_huerfanas( $line ) );
             }
         }
         $flush();
@@ -108,6 +108,20 @@ class VX_Email_Templates
     private static function h1( string $text ): string
     {
         return '<h1 style="margin:0 0 8px;font-size:22px;font-weight:700;color:#14161F;">' . esc_html( $text ) . '</h1>';
+    }
+
+    /**
+     * Une las tres últimas palabras con espacios fijos, para que la última
+     * línea de un párrafo nunca quede con una palabra sola. Si el final es muy
+     * largo se deja como está: en un teléfono, un bloque así cortaría peor.
+     */
+    private static function sin_huerfanas( string $texto ): string
+    {
+        return preg_replace_callback(
+            '/ (\S+) (\S+)$/u',
+            static fn( array $m ): string => mb_strlen( $m[0] ) > 32 ? $m[0] : "\u{00A0}{$m[1]}\u{00A0}{$m[2]}",
+            rtrim( $texto )
+        );
     }
 
     private static function p( string $text ): string
@@ -563,7 +577,7 @@ class VX_Email_Templates
     }
 
     /** Las cenas se cancelan avisándole al equipo, por eso todos sus correos dicen dónde. */
-    private const CONTACTO_CENAS = '<a href="mailto:contacto@vitrinexo.com" style="color:#AD4319;font-weight:600;text-decoration:none;">contacto@vitrinexo.com</a>';
+    private const CONTACTO = '<a href="mailto:contacto@vitrinexo.com" style="color:#AD4319;font-weight:600;text-decoration:none;">contacto@vitrinexo.com</a>';
 
     private static function fecha_cena( array $dinner ): string
     {
@@ -626,15 +640,17 @@ class VX_Email_Templates
      */
     private static function tpl_reset_password( array $d ): string
     {
-        $nombre = esc_html( $d['nombre'] ?? 'hola' );
+        $nombre = esc_html( $d['nombre'] ?? '' );
         $link   = esc_url( $d['reset_link'] ?? '#' );
 
-        $content = self::h1( "Recupera tu acceso, $nombre" )
-            . self::p( 'Recibimos una solicitud para restablecer la contraseña de tu cuenta en Vitrinexo. Si fuiste tú, haz clic en el botón a continuación.' )
+        $content = self::h1( 'Crea tu nueva contraseña' )
+            . self::p( "Hola, $nombre:" )
+            . self::p( self::sin_huerfanas( 'Recibimos una solicitud para crear una nueva contraseña en Vitrinexo. Usa el botón para hacerlo; el enlace dura 24 horas y sirve una sola vez.' ) )
             . '<div style="text-align:center;margin:28px 0;">'
             . self::btn( $link, 'Crear nueva contraseña' )
             . '</div>'
-            . self::p( '<small style="color:#5C5F6B;">Este enlace es válido por 24 horas y solo puede usarse una vez. Si no solicitaste el cambio, ignora este mensaje, tu contraseña actual no cambiará.</small>' );
+            . self::p( self::sin_huerfanas( 'Si no la pediste, ignora este correo. Tu contraseña actual sigue igual.' ) )
+            . self::p( '<strong>Equipo Vitrinexo</strong>' );
 
         return self::wrapper( $content );
     }
@@ -658,8 +674,8 @@ class VX_Email_Templates
             . self::btn( home_url( '/4dinner/' ), 'Ver mi inscripción' )
             . '</div>'
             . self::p( $plazo
-                ? "Si no puedes ir, avísanos hasta el $plazo a " . self::CONTACTO_CENAS . ' para que otra persona tome tu lugar.'
-                : 'Si no puedes ir, avísanos cuanto antes a ' . self::CONTACTO_CENAS . ' para que otra persona tome tu lugar.' )
+                ? "Si no puedes ir, avísanos hasta el $plazo a " . self::CONTACTO . ' para que otra persona tome tu lugar.'
+                : 'Si no puedes ir, avísanos cuanto antes a ' . self::CONTACTO . ' para que otra persona tome tu lugar.' )
             . self::p( '<strong>Equipo Vitrinexo</strong>' );
 
         return self::wrapper( $content );
@@ -682,7 +698,7 @@ class VX_Email_Templates
             . '<div style="text-align:center;margin:28px 0;">'
             . self::btn( home_url( '/4dinner/' ), 'Ver detalles de la cena' )
             . '</div>'
-            . self::p( 'Si te surge algo, avísanos cuanto antes a ' . self::CONTACTO_CENAS . '.' )
+            . self::p( 'Si te surge algo, avísanos cuanto antes a ' . self::CONTACTO . '.' )
             . self::p( '<strong>Equipo Vitrinexo</strong>' );
 
         return self::wrapper( $content );
@@ -716,7 +732,7 @@ class VX_Email_Templates
             . '<div style="text-align:center;margin:28px 0;">'
             . self::btn( home_url( '/4dinner/' ), 'Ver detalles de la cena' )
             . '</div>'
-            . self::p( 'Si te surge algo, avísanos cuanto antes a ' . self::CONTACTO_CENAS . '.' )
+            . self::p( 'Si te surge algo, avísanos cuanto antes a ' . self::CONTACTO . '.' )
             . self::p( '<strong>Equipo Vitrinexo</strong>' );
 
         return self::wrapper( $content );
@@ -753,12 +769,12 @@ class VX_Email_Templates
         $nombre = esc_html( $d['nombre'] ?? '' );
         $email  = esc_html( $d['email']  ?? '' );
 
-        $content = self::h1( "Lamentamos verte partir, $nombre" )
-            . self::p( "Tu cuenta de Vitrinexo asociada a <strong>$email</strong> ha sido eliminada de forma permanente junto con todos tus datos, empresas y conexiones." )
-            . '<div style="background:#F4F1EC;border-radius:8px;padding:14px 16px;margin:20px 0;">'
-            . '<p style="margin:0;font-size:13px;color:#5C5F6B;">Si esto fue un error o quieres volver en el futuro, puedes registrarte nuevamente en vitrinexo.com. Tu distintivo Pionero no puede ser recuperado.</p>'
-            . '</div>'
-            . self::p( 'Gracias por haber sido parte de la red. Si tienes comentarios sobre por qué decidiste irte, escríbenos a <a href="mailto:hola@vitrinexo.com" style="color:#AD4319;">hola@vitrinexo.com</a>, nos ayuda a mejorar.' );
+        $content = self::h1( 'Cerramos tu vitrina' )
+            . self::p( "Hola, $nombre:" )
+            . self::p( "Tal como pediste, eliminamos tu cuenta de Vitrinexo ($email). " . self::sin_huerfanas( 'Tu vitrina ya no es visible para los demás miembros, y tu perfil, tus empresas y tus conexiones se borraron de forma permanente.' ) )
+            . self::p( self::sin_huerfanas( 'Gracias por haber vitrineado con nosotros. Si algún día quieres volver, aquí estaremos.' ) )
+            . self::p( 'Si no pediste esto, escríbenos lo antes posible a ' . self::CONTACTO . '.' )
+            . self::p( '<strong>Equipo Vitrinexo</strong>' );
 
         return self::wrapper( $content );
     }

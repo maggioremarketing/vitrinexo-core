@@ -87,7 +87,7 @@ class VX_Mailer
             case 'confirmacion':
                 return 'Confirmar mi email';
             case 'aprobacion':
-                return 'Ingresar a Vitrinexo';
+                return 'Empezar a vitrinear';
             case 'foto_recordatorio':
                 return 'Completar mi perfil';
             case 'blog_pendiente_admin':

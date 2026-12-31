@@ -308,7 +308,7 @@ add_shortcode( 'vx_verificacion_pendiente', function (): string {
                     Tu solicitud fue recibida y está siendo revisada por nuestro equipo.<br>
                     Te notificaremos por correo cuando sea aprobada.
                 </p>
-                <p class="text-muted mt-3">El proceso toma entre 24 y 72 horas hábiles.</p>
+                <p class="text-muted mt-3">La verificación puede tardar hasta un día hábil.</p>
             </div>
         </div>
     </div>

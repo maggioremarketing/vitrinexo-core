@@ -10,6 +10,9 @@ class VX_Verification
     const TOKEN_EXPIRY_INSTITUTIONAL = 86400;    // 24h
     const TOKEN_EXPIRY_MANUAL        = 259200;   // 72h
 
+    /** Lo que se le suma al correo de aprobación de un Miembro Pionero. */
+    const PARRAFO_PIONERO = 'Eres uno de los primeros 100 miembros: tu distintivo de Miembro Pionero es permanente y tu acceso es gratis para siempre.';
+
     /**
      * Inicia el flujo de verificación para un usuario recién registrado.
      * Llamado desde rest-auth.php al registrar.
@@ -25,6 +28,60 @@ class VX_Verification
         // la cuenta queda pendiente hasta que un administrador la apruebe.
         update_user_meta( $user_id, VX_User_Meta::TIPO_VERIFICACION, 'manual' );
         self::notify_admin_pending( $user_id );
+
+        // El sitio le dice a quien se inscribe que revise su bandeja: este es
+        // el correo que llega ahí mientras el equipo revisa la cuenta.
+        $user = VX_User::get( $user_id );
+        if ( ! $user ) return;
+
+        VX_Mailer::send(
+            $user->get_email(),
+            '¡Estamos preparando tu vitrina, ' . $user->get_nombre() . '!',
+            'verificacion_pendiente',
+            [ 'nombre' => $user->get_nombre(), 'empresa' => self::nombre_empresa( $user ) ]
+        );
+    }
+
+    /** El nombre de la empresa para un correo, o algo que se lea bien sin él. */
+    private static function nombre_empresa( VX_User $user ): string
+    {
+        $empresa = $user->get_empresa_activa();
+        return $empresa && '' !== trim( $empresa->post_title ) ? $empresa->post_title : 'tu empresa';
+    }
+
+    /** «El motivo: …», con un solo punto final, o vacío si no hay motivo. */
+    public static function frase_motivo( string $motivo ): string
+    {
+        $motivo = rtrim( trim( preg_replace( '/\s+/u', ' ', $motivo ) ), '.' );
+        return '' === $motivo ? '' : 'El motivo: ' . $motivo . '.';
+    }
+
+    /**
+     * Rechaza una cuenta y le escribe a la persona con el motivo.
+     *
+     * Es la única puerta: antes el rechazo desde el correo avisaba y el
+     * rechazo desde Validaciones no, así que la misma decisión se comunicaba
+     * o no según dónde se apretara el botón.
+     *
+     * @return bool  false si la cuenta no existe o ya estaba rechazada.
+     */
+    public static function reject_manual( int $user_id, string $motivo = '' ): bool
+    {
+        $user = VX_User::get( $user_id );
+        if ( ! $user || 'rechazado' === $user->get_estado() ) return false;
+
+        update_user_meta( $user_id, VX_User_Meta::ESTADO, 'rechazado' );
+        foreach ( [ VX_User_Meta::TOKEN_CONFIRMACION, VX_User_Meta::TOKEN_EXPIRA, VX_User_Meta::TOKEN_APROBAR, VX_User_Meta::TOKEN_RECHAZAR ] as $meta ) {
+            delete_user_meta( $user_id, $meta );
+        }
+
+        VX_Mailer::send(
+            $user->get_email(),
+            'Estás a un ajuste de abrir tu vitrina',
+            'rechazo',
+            [ 'nombre' => $user->get_nombre(), 'frase_motivo' => self::frase_motivo( $motivo ) ]
+        );
+        return true;
     }
 
     /**
@@ -100,7 +157,7 @@ class VX_Verification
         // distintivo sin mirar el cupo, así que el miembro 130 salía Pionero
         // igual. Ahora las dos preguntan lo mismo, y el cupo vive en
         // vx_pioneros_cupo() y no en un número suelto.
-        vx_pioneros_dar_distintivo( $user_id );
+        $es_pionero = vx_pioneros_dar_distintivo( $user_id );
 
         // ── El plan gratuito no vence en una fecha, vence en un número ────
         //
@@ -128,9 +185,14 @@ class VX_Verification
 
         VX_Mailer::send(
             $user->get_email(),
-            '¡Bienvenido a Vitrinexo, ' . $user->get_nombre() . '!',
+            '¡Ya habilitamos tu vitrina! Es hora de vitrinear',
             'aprobacion',
-            [ 'nombre' => $user->get_nombre(), 'link' => home_url( '/login/' ) ]
+            [
+                'nombre'          => $user->get_nombre(),
+                'empresa'         => self::nombre_empresa( $user ),
+                'parrafo_pionero' => $es_pionero ? self::PARRAFO_PIONERO : '',
+                'link'            => home_url( '/login/' ),
+            ]
         );
 
         do_action( 'vx_account_activated', $user_id );

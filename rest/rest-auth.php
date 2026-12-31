@@ -36,9 +36,10 @@ add_action( 'rest_api_init', function () {
         ],
     ] );
 
-    // GET /rechazar-usuario — rechaza usuario vía token de email
+    // /rechazar-usuario — el enlace del correo abre la pregunta por el motivo
+    // (GET) y recién al enviarla se rechaza la cuenta (POST).
     register_rest_route( VX_REST_NAMESPACE, '/rechazar-usuario', [
-        'methods'             => 'GET',
+        'methods'             => [ 'GET', 'POST' ],
         'callback'            => 'vx_rest_rechazar_usuario',
         'permission_callback' => '__return_true',
         'args' => [
@@ -345,9 +346,6 @@ function vx_rest_rechazar_usuario( WP_REST_Request $request ): void
         wp_die( '<h2>Enlace inválido o ya utilizado.</h2>' );
     }
 
-    delete_user_meta( $user_id, VX_User_Meta::TOKEN_APROBAR );
-    delete_user_meta( $user_id, VX_User_Meta::TOKEN_RECHAZAR );
-
     $user = VX_User::get( $user_id );
     if ( ! $user ) wp_die( '<h2>Usuario no encontrado.</h2>' );
 
@@ -355,15 +353,27 @@ function vx_rest_rechazar_usuario( WP_REST_Request $request ): void
         wp_die( '<h2>Este usuario ya estaba rechazado.</h2>' );
     }
 
-    update_user_meta( $user_id, VX_User_Meta::ESTADO, 'rechazado' );
+    $quien  = esc_html( $user->get_nombre_completo() ) . ' (' . esc_html( $user->get_email() ) . ')';
+    $motivo = sanitize_text_field( (string) $request->get_param( 'motivo' ) );
 
-    // Notificar al usuario
-    VX_Mailer::send(
-        $user->get_email(),
-        'Tu solicitud en Vitrinexo',
-        'rechazo',
-        [ 'nombre' => $user->get_nombre() ]
-    );
+    // Abrir el enlace no rechaza a nadie: pide el motivo, que va en el correo.
+    if ( 'POST' !== $request->get_method() || '' === $motivo ) {
+        wp_die(
+            '<form method="post" action="' . esc_url( rest_url( VX_REST_NAMESPACE . '/rechazar-usuario' ) ) . '" style="font-family:sans-serif;color:#14161F">'
+            . '<h2>¿Por qué no se aprueba esta cuenta?</h2>'
+            . '<p>' . $quien . '</p>'
+            . '<input type="hidden" name="uid" value="' . esc_attr( (string) $user_id ) . '">'
+            . '<input type="hidden" name="token" value="' . esc_attr( $token ) . '">'
+            . '<p><label for="vx-motivo">Motivo. Va en el correo que recibe la persona:</label></p>'
+            . '<p><input type="text" id="vx-motivo" name="motivo" required maxlength="200" style="width:100%;box-sizing:border-box;padding:10px;font-size:16px"></p>'
+            . '<p><button type="submit" style="background:#AD4319;color:#ffffff;border:0;border-radius:999px;padding:12px 24px;font-size:15px;cursor:pointer">Rechazar y avisar</button></p>'
+            . '</form>',
+            'Rechazar cuenta',
+            [ 'response' => 200 ]
+        );
+    }
 
-    wp_die( '<h2 style="font-family:sans-serif;color:#14161F">Usuario rechazado</h2><p style="font-family:sans-serif">' . esc_html( $user->get_nombre_completo() ) . ' (' . esc_html( $user->get_email() ) . ') ha sido rechazado.</p>' );
+    VX_Verification::reject_manual( $user_id, $motivo );
+
+    wp_die( '<h2 style="font-family:sans-serif;color:#14161F">Cuenta rechazada</h2><p style="font-family:sans-serif">Le avisamos a ' . $quien . ' por correo, con el motivo.</p>', 'Cuenta rechazada', [ 'response' => 200 ] );
 }

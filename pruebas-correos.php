@@ -127,6 +127,72 @@ foreach ( [ 'dinner_interes', 'dinner_mesa_asignada', 'dinner_recordatorio' ] as
     if ( preg_match( '/retirar tu inter|desde la p/u', $texto ) ) $fallos[] = "$de_cena manda a cancelar en la plataforma";
 }
 
+// ── Los correos de cuenta ────────────────────────────────────────────────────
+//
+// Inscripción, aprobación y rechazo no salen de una plantilla tpl_ sino del
+// texto que se edita en Vitrinexo → Emails, así que la reflexión de arriba no
+// los ve. Se mandan de verdad, con el correo de mentira de más abajo, por el
+// mismo camino que recorre una cuenta real.
+function get_option( $k, $d = false ) { return $d; }
+function is_email( $e ) { return str_contains( (string) $e, '@' ); }
+function wp_mail( $a, $asunto, $html, $h = [] ) { $GLOBALS['enviados'][] = [ 'asunto' => $asunto, 'html' => $html ]; return true; }
+function do_action( ...$a ) {}
+function metadata_exists( ...$a ) { return true; }
+function update_user_meta( $u, $k, $v ) { $GLOBALS['metas'][ $k ] = $v; return true; }
+function delete_user_meta( $u, $k ) { unset( $GLOBALS['metas'][ $k ] ); return true; }
+function vx_pioneros_dar_distintivo( $u ) { return $GLOBALS['pionero']; }
+class VX_User {
+    public static function get( $id ) { return new self(); }
+    public function get_nombre() { return 'Ana'; }
+    public function get_email()  { return 'ana@ejemplo.cl'; }
+    public function get_estado() { return $GLOBALS['metas'][ VX_User_Meta::ESTADO ] ?? 'pendiente'; }
+    public function get_empresa_activa() { return $GLOBALS['empresa'] ? (object) [ 'post_title' => $GLOBALS['empresa'] ] : null; }
+}
+require_once __DIR__ . '/modules/users/class-vx-verification.php';
+require_once __DIR__ . '/modules/admin/class-vx-admin-emails.php';
+require_once __DIR__ . '/modules/email/class-vx-mailer.php';
+
+/** Corre algo y devuelve el único correo que mandó, en texto corrido. */
+function un_correo( string $caso, callable $f, string $empresa = 'Acme', bool $pionero = false ): string {
+    global $fallos;
+    $GLOBALS['enviados'] = []; $GLOBALS['metas'] = [];
+    $GLOBALS['empresa'] = $empresa; $GLOBALS['pionero'] = $pionero;
+    $f();
+    if ( 1 !== count( $GLOBALS['enviados'] ) ) {
+        $fallos[] = "$caso mandó " . count( $GLOBALS['enviados'] ) . ' correos y tenía que mandar uno';
+        return '';
+    }
+    [ 'asunto' => $asunto, 'html' => $html ] = $GLOBALS['enviados'][0];
+    $fallos = array_merge( $fallos, vx_voz_revisar( $caso, $asunto . ' ' . $html ) );
+    if ( str_contains( $asunto . $html, '{{' ) ) $fallos[] = "$caso deja una variable sin reemplazar";
+    $texto = str_replace( "\u{00A0}", ' ', html_entity_decode( strip_tags( $asunto . ' | ' . $html ), ENT_QUOTES, 'UTF-8' ) );
+    if ( getenv( 'VER' ) ) file_put_contents( getenv( 'VER' ) . '/' . preg_replace( '/\W+/u', '-', $caso ) . '.html', $html );
+    return preg_replace( '/\s+/u', ' ', $texto );
+}
+function debe( string $caso, bool $ok, string $que ): void { global $fallos; if ( ! $ok ) $fallos[] = "$caso: $que"; }
+
+$t = un_correo( 'inscripción', fn() => VX_Verification::start( 1, 'ana@ejemplo.cl' ) );
+debe( 'inscripción', str_contains( $t, 'sumar a Acme' ), 'no nombra la empresa' );
+$t = un_correo( 'inscripción sin empresa', fn() => VX_Verification::start( 1, 'ana@ejemplo.cl' ), '' );
+debe( 'inscripción sin empresa', str_contains( $t, 'sumar a tu empresa' ), 'deja el hueco de la empresa' );
+
+$t = un_correo( 'aprobación pionero', fn() => VX_Verification::approve_manual( 1 ), 'Acme', true );
+debe( 'aprobación pionero', str_contains( $t, 'gratis para siempre' ), 'no le cuenta lo de Pionero' );
+$t = un_correo( 'aprobación sin cupo', fn() => VX_Verification::approve_manual( 1 ) );
+debe( 'aprobación sin cupo', ! str_contains( $t, 'Pionero' ) && ! str_contains( $t, 'gratis' ), 'le promete el acceso gratis a quien no es Pionero' );
+debe( 'aprobación sin cupo', str_contains( $t, 'Empezar a vitrinear' ), 'no trae el botón' );
+
+$t = un_correo( 'rechazo', fn() => VX_Verification::reject_manual( 1, " falta el sitio web.\n" ) );
+debe( 'rechazo', str_contains( $t, 'El motivo: falta el sitio web.' ) && ! str_contains( $t, 'web..' ), 'no dice bien el motivo' );
+$t = un_correo( 'rechazo sin motivo', fn() => VX_Verification::reject_manual( 1 ) );
+debe( 'rechazo sin motivo', ! str_contains( $t, 'motivo' ), 'habla de un motivo que nadie escribió' );
+un_correo( 'rechazo repetido', function () { VX_Verification::reject_manual( 1, 'x' ); VX_Verification::reject_manual( 1, 'x' ); } );
+
+$t = strip_tags( VX_Email_Templates::render( 'reset_password', $DATOS ) );
+debe( 'reset_password', str_contains( str_replace( "\u{00A0}", ' ', $t ), '24 horas' ), 'no dice cuánto dura el enlace' );
+$t = strip_tags( VX_Email_Templates::render( 'eliminacion_cuenta', $DATOS ) );
+debe( 'eliminacion_cuenta', str_contains( str_replace( "\u{00A0}", ' ', $t ), 'forma permanente' ), 'no dice que los datos se borran' );
+
 foreach ( $plantillas as $nombre ) {
     $html = VX_Email_Templates::render( $nombre, $DATOS );
 
